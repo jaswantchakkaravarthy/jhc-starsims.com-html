@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JHC StarSims</title>
+<meta name="claude:search" content="JHC StarSims is a bright, simple video game website. It has a StarSims account login bar, a welcome banner, a games shelf with the 3D flight game StarSims Flight and spots for more games, and an about section. Like a small personal arcade or game portal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, bright, simple — a kid-made game site
+   IDEA: a clean, plain stage that will later be filled with bits from the games
+   PICTURE: a big banner with the site name on a simple colour field and soft shapes
+   COLOUR and TYPE: white, bright blue field, gold star, coral accent; Fredoka + Nunito
+   LAYOUT: nav bar, banner, games shelf, about, footer */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181f);--ink:light-dark(#1d2230,#f2f4fa);--soft:light-dark(#5a6275,#a8b0c4);--blue:light-dark(#3d7bff,#2b5fd6);--gold:#ffc83d;--coral:#ff6b5b;--panel:light-dark(#f1f4fb,#21242e);--edge:light-dark(#d7ddeb,#353a48)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+a:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- ===== StarSims account bar (shared by the home page and the game) ===== -->
+<style>
+.sa-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:10px 14px;flex-wrap:wrap;padding:8px 16px;background:#1d2230;color:#fff;font:700 15px Nunito,system-ui,sans-serif}
+.sa-bar button{min-height:40px;border:0;border-radius:12px;padding:0 16px;font:700 15px Fredoka,Nunito,sans-serif;cursor:pointer;background:#ffc83d;color:#1d2230}
+.sa-bar button.sa-ghost{background:#ffffff22;color:#fff}
+.sa-bar button:focus-visible,.sa-card button:focus-visible{outline:3px solid #ff6b5b;outline-offset:2px}
+.sa-who{display:inline-flex;align-items:center;gap:8px}
+.sa-coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc83d 55%,#d99a00);box-shadow:inset 0 0 0 2px #b88200;vertical-align:-3px}
+.sa-coins{color:#ffc83d;font-variant-numeric:tabular-nums}
+.sa-modal{position:fixed;inset:0;z-index:300;background:#0b1530aa;display:grid;place-items:center;padding:16px}
+.sa-modal[hidden]{display:none}
+.sa-card{width:min(420px,100%);background:#fff;color:#1d2230;border-radius:22px;padding:22px;box-shadow:0 10px 0 #0003;font:16px/1.45 Nunito,system-ui,sans-serif;text-align:left}
+.sa-card h2{font:700 26px/1.1 Fredoka,sans-serif;margin:0 0 4px;color:#1d2230}
+.sa-why{margin:0 0 12px;color:#5a6275;font-size:15px}
+.sa-why:empty{display:none}
+.sa-tabs{display:flex;gap:6px;margin:12px 0 4px}
+.sa-tabs button{flex:1;min-height:44px;border:0;border-radius:12px;font:700 16px Fredoka,sans-serif;background:#e6ebf5;color:#1d2230;cursor:pointer}
+.sa-tabs button[aria-selected=true]{background:#3d7bff;color:#fff}
+.sa-card label{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
+.sa-card input{width:100%;min-height:46px;font:16px Nunito,sans-serif;border:2px solid #d7ddeb;border-radius:12px;padding:0 12px;color:#1d2230;background:#fff}
+.sa-card input:focus{outline:none;border-color:#3d7bff}
+.sa-go{width:100%;margin-top:16px;min-height:50px;border:0;border-radius:14px;background:#ffc83d;color:#1d2230;font:700 19px Fredoka,sans-serif;cursor:pointer;box-shadow:0 4px 0 #0002}
+.sa-err{color:#d8322a;font-weight:800;min-height:1.4em;margin:8px 0 0;font-size:14px}
+.sa-note{font-size:13px;color:#5a6275;margin:10px 0 0}
+.sa-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.sa-x{border:0;background:#e6ebf5;border-radius:12px;font:700 20px Fredoka,sans-serif;cursor:pointer;min-width:44px;min-height:44px;color:#1d2230}
+#saConfirmWrap[hidden]{display:none}
+</style>
+<div class="sa-bar" id="saBar"></div>
+<div class="sa-modal" id="saModal" hidden>
+ <form class="sa-card" id="saForm" novalidate>
+  <div class="sa-top"><h2 id="saTitle">StarSims account</h2><button type="button" class="sa-x" id="saClose" aria-label="Close">×</button></div>
+  <p class="sa-why" id="saWhy"></p>
+  <div class="sa-tabs" role="tablist"><button type="button" role="tab" id="saTabIn" aria-selected="true">Log in</button><button type="button" role="tab" id="saTabNew" aria-selected="false">Create account</button></div>
+  <label for="saUser">Username</label><input id="saUser" autocomplete="username" maxlength="16" spellcheck="false">
+  <label for="saPass">Password</label><input id="saPass" type="password" autocomplete="current-password" maxlength="40">
+  <div id="saConfirmWrap" hidden><label for="saPass2">Type the password again</label><input id="saPass2" type="password" autocomplete="new-password" maxlength="40"></div>
+  <p class="sa-err" id="saErr" role="alert"></p>
+  <button class="sa-go" id="saGo" type="submit">Log in</button>
+  <p class="sa-note">Your StarSims account is saved in this web browser on this device. Make up a new password just for StarSims, not one you use anywhere else.</p>
+ </form>
+</div>
+<script>
+{
+const KEY='starsims-accounts',SES='starsims-session',$s=id=>document.getElementById(id),subs=[];
+const ACC={
+ load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}},
+ save(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}},
+ cur(){try{return localStorage.getItem(SES)||''}catch(e){return''}},
+ user(){const n=ACC.cur().toLowerCase();if(!n)return null;const d=ACC.load();return d[n]||null},
+ update(fn){const n=ACC.cur().toLowerCase(),d=ACC.load();if(!d[n])return null;fn(d[n]);ACC.save(d);ACC.emit();return d[n]},
+ on(fn){subs.push(fn)},
+ emit(){drawBar();subs.forEach(f=>{try{f()}catch(e){}})},
+ async hash(pw,salt){const s=salt+':'+pw;
+  try{if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return 'f'+(h2>>>0).toString(16)+(h1>>>0).toString(16)},
+ async signup(name,pw,pw2){
+  name=(name||'').trim();
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(name))return 'Usernames need 3 to 16 letters, numbers or _ (no spaces).';
+  if((pw||'').length<4)return 'Passwords need at least 4 characters.';
+  if(pw!==pw2)return "The two passwords don't match.";
+  const d=ACC.load(),k=name.toLowerCase();if(d[k])return 'That username is taken on this device. Try another one, or log in.';
+  const salt=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  d[k]={name,salt,hash:await ACC.hash(pw,salt),coins:1000,owned:[],stats:{flights:0,landings:0,races:0,wins:0},created:Date.now()};
+  if(!ACC.save(d))return "This browser won't let StarSims save accounts. Try a different browser.";
+  try{localStorage.setItem(SES,name)}catch(e){}ACC.emit();return null},
+ async login(name,pw){
+  name=(name||'').trim();const d=ACC.load(),u=d[name.toLowerCase()];
+  if(!u)return 'No account with that username on this device. Create one!';
+  if(await ACC.hash(pw||'',u.salt)!==u.hash)return 'Wrong password. Try again.';
+  try{localStorage.setItem(SES,u.name)}catch(e){}ACC.emit();return null},
+ logout(){try{localStorage.removeItem(SES)}catch(e){}ACC.emit()},
+ open(why,tab){mode=tab||'in';$s('saWhy').textContent=why||'';$s('saErr').textContent='';$s('saPass').value='';$s('saPass2').value='';setTab();$s('saModal').hidden=false;setTimeout(()=>$s('saUser').focus(),30)},
+ close(){$s('saModal').hidden=true}
+};
+window.SS_ACC=ACC;
+let mode='in';
+function setTab(){const n=mode==='new';$s('saTabIn').setAttribute('aria-selected',!n);$s('saTabNew').setAttribute('aria-selected',n);$s('saConfirmWrap').hidden=!n;$s('saGo').textContent=n?'Create my account':'Log in';$s('saTitle').textContent=n?'Make a StarSims account':'Log in to StarSims';$s('saPass').autocomplete=n?'new-password':'current-password'}
+function drawBar(){const u=ACC.user(),b=$s('saBar');b.textContent='';
+ if(u){const w=document.createElement('span');w.className='sa-who';w.textContent='Logged in as '+u.name+' · ';const c=document.createElement('span');c.className='sa-coins';c.innerHTML='<i class="sa-coin"></i> ';c.append(u.coins.toLocaleString()+' coins');w.append(c);
+  const o=document.createElement('button');o.className='sa-ghost';o.type='button';o.textContent='Log out';o.onclick=()=>ACC.logout();b.append(w,o)}
+ else{const i=document.createElement('button');i.type='button';i.textContent='Log in with your StarSims account';i.onclick=()=>ACC.open('','in');
+  const n=document.createElement('button');n.type='button';n.className='sa-ghost';n.textContent='Create account';n.onclick=()=>ACC.open('Get 1,000 free coins and more planes!','new');b.append(i,n)}}
+$s('saTabIn').onclick=()=>{mode='in';setTab()};$s('saTabNew').onclick=()=>{mode='new';setTab()};
+$s('saClose').onclick=ACC.close;$s('saModal').addEventListener('click',e=>{if(e.target.id==='saModal')ACC.close()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$s('saModal').hidden){e.stopImmediatePropagation();ACC.close()}},true);
+$s('saForm').addEventListener('submit',async e=>{e.preventDefault();$s('saGo').disabled=true;
+ const err=mode==='new'?await ACC.signup($s('saUser').value,$s('saPass').value,$s('saPass2').value):await ACC.login($s('saUser').value,$s('saPass').value);
+ $s('saGo').disabled=false;if(err){$s('saErr').textContent=err;return}ACC.close()});
+addEventListener('storage',e=>{if(e.key===KEY||e.key===SES)ACC.emit()});
+drawBar();
+}
+</script>
+<!-- ===== end account bar ===== -->
+
+<style>nav{position:relative!important}</style>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+nav .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px Fredoka,sans-serif;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand svg{width:36px;height:36px;flex:none}
+nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+nav ul a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:var(--ink);text-decoration:none;font:700 16px Fredoka,sans-serif}
+nav ul a:hover{background:var(--panel)}
+</style>
+<nav><div class="wrap">
+  <a class="brand" href="#top"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ffc83d"/><path d="M24 9l4.3 9.1 9.9 1.2-7.3 6.8 1.9 9.8L24 31l-8.8 4.9 1.9-9.8-7.3-6.8 9.9-1.2z" fill="#1d2230"/></svg>JHC StarSims</a>
+  <ul><li><a href="#games">Games</a></li><li><a href="#about">About</a></li></ul>
+</div></nav>
+
+<style>
+.hero{position:relative;overflow:hidden;background:var(--blue);color:#fff;min-height:clamp(300px,46vh,460px);display:grid;align-items:center}
+.hero svg.shapes{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;width:100%;padding:0 max(5vw,16px)}
+.hero h1{font-size:clamp(44px,9vw,92px);text-shadow:0 4px 0 rgba(0,0,0,.18);text-wrap:balance}
+.hero p{font-size:clamp(17px,2.2vw,21px);max-width:30ch;margin:14px 0 22px;color:#e8efff}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:14px;background:var(--gold);color:#1d2230;font:700 18px Fredoka,sans-serif;text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+</style>
+<header class="hero" id="top">
+  <svg class="shapes" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <circle cx="1040" cy="90" r="150" fill="#fff" opacity=".08"/>
+    <circle cx="880" cy="380" r="110" fill="#fff" opacity=".06"/>
+    <rect x="980" y="250" width="120" height="120" rx="28" fill="#ffc83d" transform="rotate(14 1040 310)"/>
+    <circle cx="840" cy="170" r="46" fill="#ff6b5b"/>
+    <rect x="720" y="300" width="70" height="70" rx="18" fill="#fff" opacity=".9" transform="rotate(-10 755 335)"/>
+    <path d="M0 460V420q300-30 600 0t600-10V460z" fill="var(--bg)"/>
+  </svg>
+  <div class="wrap">
+    <h1>JHC StarSims</h1>
+    <p>Fun games to play, with new ones on the way.</p>
+    <a class="btn" href="#games">See the games</a>
+  </div>
+</header>
+
+<style>
+.games h2,.about h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:18px}
+.card{background:var(--panel);border:2px dashed var(--edge);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card svg{width:100%;height:auto;border-radius:14px;display:block}
+.card strong{font:700 20px Fredoka,sans-serif}
+.card span{color:var(--soft);font-size:15px}
+.card.play{border-style:solid;border-color:var(--blue);color:var(--ink);text-decoration:none;transition:transform .15s}
+.card.play:hover{transform:translateY(-3px)}
+.pbtn{align-self:flex-start;margin-top:4px;background:var(--gold);color:#1d2230;font:700 17px Fredoka,sans-serif;border-radius:12px;padding:8px 20px}
+</style>
+<section class="band games" id="games"><div class="wrap">
+  <h2>Games</h2>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<style>
+.about .wrap{display:grid;gap:10px;max-width:760px}
+.about p{margin:0;color:var(--soft);font-size:17px}
+footer{border-top:1px solid var(--edge);color:var(--soft);font-size:14px;text-align:center}
+</style>
+<section class="band about" id="about"><div class="wrap">
+  <h2>About</h2>
+  <p>JHC StarSims is a place for fun games. New games get added here as they're made, so check back to see what's new.</p>
+</div></section>
+<footer class="band">© 2026 JHC StarSims</footer>
+
+<script>
+{
+/* Games list: each new game gets added here */
+const games=[{name:'StarSims Flight',blurb:'Fly 25 real planes over a city, mountains or countryside, race 4 bots, earn coins and unlock planes in the shop!',href:'flight.html'}];
+const slots=3;
+const cols=['#3d7bff','#ff6b5b','#ffc83d'];
+const plane=`<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#a9d4ff"/><path d="M0 72q40-12 80 0t80-4V90H0z" fill="#6fae4f"/><g transform="translate(80 40) rotate(-12)"><rect x="-34" y="-5" width="68" height="10" rx="5" fill="#fff"/><rect x="-6" y="-26" width="14" height="52" rx="4" fill="#3d7bff"/><rect x="24" y="-12" width="6" height="24" rx="2" fill="#3d7bff"/><circle cx="-34" cy="0" r="4" fill="#ffc83d"/></g></svg>`;
+const art=c=>`<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="${c}" opacity=".14"/><path d="M80 24l5 10 11 1.5-8 7.5 2 11-10-5.5-10 5.5 2-11-8-7.5 11-1.5z" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+document.getElementById('cards').innerHTML=Array.from({length:Math.max(slots,games.length)},(_,i)=>{
+  const g=games[i];
+  return g?`<a class="card play" href="${g.href}">${plane}<strong>${g.name}</strong><span>${g.blurb}</span><b class="pbtn">Play</b></a>`
+          :`<div class="card">${art(cols[i%3])}<strong>Game ${i+1}</strong><span>Coming soon</span></div>`}).join('');
+}
+</script>
+
+<style>#gameFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:400;background:#a9d4ff}#gameFrame[hidden]{display:none}</style>
+<iframe id="gameFrame" hidden title="StarSims Flight" allow="autoplay; gamepad; fullscreen" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;StarSims Flight&lt;/title&gt;
+&lt;meta name=&quot;claude:search&quot; content=&quot;StarSims Flight is a 3D flight simulator game with lift, drag and stall physics, flaps, landing gear, rudder and brakes. Fly real airplanes like the Cessna 172, Spitfire, Boeing 737, F-16 and a floatplane over a city, mountains or countryside with cars and trains, at morning, midday or sunset. Cars, trains and parked cars fill the maps. Free fly or race four bots through rings with power-ups and mines.&quot;&gt;
+&lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot;&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&amp;family=Nunito:wght@400;700;800&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+/* VOICE: bright, playful, exciting — a kid&#x27;s flight sim
+   IDEA: an airport hangar board: pick place, time, mode, plane, then fly
+   PICTURE: the 3D world itself, full screen, with a cockpit-style HUD
+   COLOUR and TYPE: sky blue, white cards, gold go button, coral agility; Fredoka + Nunito
+   LAYOUT: full-screen canvas; hangar overlay scrolls; HUD panels in corners */
+:root{--ink:#1d2230;--blue:#3d7bff;--gold:#ffc83d;--coral:#ff6b5b;--soft:#5a6275}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font:16px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);background:#a9d4ff}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;canvas id=&quot;c&quot;&gt;&lt;/canvas&gt;
+
+&lt;style&gt;
+.overlay{position:fixed;inset:0;overflow:auto;padding:clamp(14px,3vw,36px);z-index:10}
+#menu{padding-top:0}#menu .sa-bar{margin:0 calc(-1*clamp(14px,3vw,36px)) 10px}
+#menu{background:linear-gradient(160deg,#2f6cf0f2,#6fa6fff0)}
+.menu{max-width:1120px;margin:0 auto;color:#fff}
+.back{display:inline-flex;align-items:center;min-height:44px;color:#fff;font:700 16px Fredoka,sans-serif;text-decoration:none}
+.menu h1{font:700 clamp(36px,6vw,60px)/1.05 Fredoka,sans-serif;margin:4px 0 6px;text-shadow:0 4px 0 #0002}
+.lead{margin:0 0 10px;font-size:18px;color:#e8efff}
+.menu h2{font:700 22px Fredoka,sans-serif;margin:22px 0 10px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.planes{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.opt{background:#fff;color:var(--ink);border:3px solid transparent;border-radius:18px;padding:12px 14px;text-align:left;min-height:44px;box-shadow:0 4px 0 #0002}
+.opt[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 4px #ffc83d66,0 4px 0 #0002}
+.opt b{font:700 18px Fredoka,sans-serif;display:block}
+.opt small{color:var(--soft);font-size:14px;display:block}
+.opt svg{width:100%;height:auto;border-radius:12px;display:block;margin-bottom:8px}
+.opt{position:relative}.opt.locked{opacity:.82}
+.pbadge{display:inline-block;margin-bottom:6px;font:700 13px Fredoka,sans-serif;border-radius:9px;padding:3px 10px}
+.pbadge.free{background:#e3f6ff;color:#14608a}.pbadge.own{background:#dff5e6;color:#1d7a3e}.pbadge.lock{background:#e6ebf5;color:#5a6275}.pbadge.buy{background:#ffc83d;color:#1d2230;box-shadow:0 3px 0 #0002}
+.tag{display:inline-block;margin:6px 4px 0 0;font-size:12px;font-weight:800;background:#e3f6ff;color:#14608a;border-radius:8px;padding:1px 8px}
+.stat{display:grid;grid-template-columns:60px 1fr;align-items:center;gap:8px;font-size:13px;margin-top:6px;color:var(--soft)}
+.bar{height:9px;background:#e6ebf5;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:6px}
+.bar.ag i{background:var(--coral)}
+.gobar{position:sticky;bottom:0;padding:16px 0 4px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.go{font:700 26px Fredoka,sans-serif;background:var(--gold);color:var(--ink);border:0;border-radius:18px;min-height:62px;padding:0 44px;box-shadow:0 5px 0 #0003}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px 18px;background:#0b153055;border-radius:18px;padding:14px 16px}
+.keys div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+kbd{font:800 13px Nunito,sans-serif;background:#fff;color:var(--ink);padding:2px 8px;border-radius:7px;box-shadow:0 2px 0 #0003;white-space:nowrap}
+.note{font-size:14px;color:#e8efff;margin:8px 0 0}
+#loadMsg{font:700 18px Fredoka,sans-serif}
+&lt;/style&gt;
+&lt;div id=&quot;menu&quot; class=&quot;overlay&quot;&gt;
+&lt;!-- ===== StarSims account bar (shared by the home page and the game) ===== --&gt;
+&lt;style&gt;
+.sa-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:10px 14px;flex-wrap:wrap;padding:8px 16px;background:#1d2230;color:#fff;font:700 15px Nunito,system-ui,sans-serif}
+.sa-bar button{min-height:40px;border:0;border-radius:12px;padding:0 16px;font:700 15px Fredoka,Nunito,sans-serif;cursor:pointer;background:#ffc83d;color:#1d2230}
+.sa-bar button.sa-ghost{background:#ffffff22;color:#fff}
+.sa-bar button:focus-visible,.sa-card button:focus-visible{outline:3px solid #ff6b5b;outline-offset:2px}
+.sa-who{display:inline-flex;align-items:center;gap:8px}
+.sa-coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc83d 55%,#d99a00);box-shadow:inset 0 0 0 2px #b88200;vertical-align:-3px}
+.sa-coins{color:#ffc83d;font-variant-numeric:tabular-nums}
+.sa-modal{position:fixed;inset:0;z-index:300;background:#0b1530aa;display:grid;place-items:center;padding:16px}
+.sa-modal[hidden]{display:none}
+.sa-card{width:min(420px,100%);background:#fff;color:#1d2230;border-radius:22px;padding:22px;box-shadow:0 10px 0 #0003;font:16px/1.45 Nunito,system-ui,sans-serif;text-align:left}
+.sa-card h2{font:700 26px/1.1 Fredoka,sans-serif;margin:0 0 4px;color:#1d2230}
+.sa-why{margin:0 0 12px;color:#5a6275;font-size:15px}
+.sa-why:empty{display:none}
+.sa-tabs{display:flex;gap:6px;margin:12px 0 4px}
+.sa-tabs button{flex:1;min-height:44px;border:0;border-radius:12px;font:700 16px Fredoka,sans-serif;background:#e6ebf5;color:#1d2230;cursor:pointer}
+.sa-tabs button[aria-selected=true]{background:#3d7bff;color:#fff}
+.sa-card label{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
+.sa-card input{width:100%;min-height:46px;font:16px Nunito,sans-serif;border:2px solid #d7ddeb;border-radius:12px;padding:0 12px;color:#1d2230;background:#fff}
+.sa-card input:focus{outline:none;border-color:#3d7bff}
+.sa-go{width:100%;margin-top:16px;min-height:50px;border:0;border-radius:14px;background:#ffc83d;color:#1d2230;font:700 19px Fredoka,sans-serif;cursor:pointer;box-shadow:0 4px 0 #0002}
+.sa-err{color:#d8322a;font-weight:800;min-height:1.4em;margin:8px 0 0;font-size:14px}
+.sa-note{font-size:13px;color:#5a6275;margin:10px 0 0}
+.sa-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.sa-x{border:0;background:#e6ebf5;border-radius:12px;font:700 20px Fredoka,sans-serif;cursor:pointer;min-width:44px;min-height:44px;color:#1d2230}
+#saConfirmWrap[hidden]{display:none}
+&lt;/style&gt;
+&lt;div class=&quot;sa-bar&quot; id=&quot;saBar&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;sa-modal&quot; id=&quot;saModal&quot; hidden&gt;
+ &lt;form class=&quot;sa-card&quot; id=&quot;saForm&quot; novalidate&gt;
+  &lt;div class=&quot;sa-top&quot;&gt;&lt;h2 id=&quot;saTitle&quot;&gt;StarSims account&lt;/h2&gt;&lt;button type=&quot;button&quot; class=&quot;sa-x&quot; id=&quot;saClose&quot; aria-label=&quot;Close&quot;&gt;×&lt;/button&gt;&lt;/div&gt;
+  &lt;p class=&quot;sa-why&quot; id=&quot;saWhy&quot;&gt;&lt;/p&gt;
+  &lt;div class=&quot;sa-tabs&quot; role=&quot;tablist&quot;&gt;&lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;saTabIn&quot; aria-selected=&quot;true&quot;&gt;Log in&lt;/button&gt;&lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;saTabNew&quot; aria-selected=&quot;false&quot;&gt;Create account&lt;/button&gt;&lt;/div&gt;
+  &lt;label for=&quot;saUser&quot;&gt;Username&lt;/label&gt;&lt;input id=&quot;saUser&quot; autocomplete=&quot;username&quot; maxlength=&quot;16&quot; spellcheck=&quot;false&quot;&gt;
+  &lt;label for=&quot;saPass&quot;&gt;Password&lt;/label&gt;&lt;input id=&quot;saPass&quot; type=&quot;password&quot; autocomplete=&quot;current-password&quot; maxlength=&quot;40&quot;&gt;
+  &lt;div id=&quot;saConfirmWrap&quot; hidden&gt;&lt;label for=&quot;saPass2&quot;&gt;Type the password again&lt;/label&gt;&lt;input id=&quot;saPass2&quot; type=&quot;password&quot; autocomplete=&quot;new-password&quot; maxlength=&quot;40&quot;&gt;&lt;/div&gt;
+  &lt;p class=&quot;sa-err&quot; id=&quot;saErr&quot; role=&quot;alert&quot;&gt;&lt;/p&gt;
+  &lt;button class=&quot;sa-go&quot; id=&quot;saGo&quot; type=&quot;submit&quot;&gt;Log in&lt;/button&gt;
+  &lt;p class=&quot;sa-note&quot;&gt;Your StarSims account is saved in this web browser on this device. Make up a new password just for StarSims, not one you use anywhere else.&lt;/p&gt;
+ &lt;/form&gt;
+&lt;/div&gt;
+&lt;script&gt;
+{
+const KEY=&#x27;starsims-accounts&#x27;,SES=&#x27;starsims-session&#x27;,$s=id=&gt;document.getElementById(id),subs=[];
+const ACC={
+ load(){try{return JSON.parse(localStorage.getItem(KEY)||&#x27;{}&#x27;)||{}}catch(e){return{}}},
+ save(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}},
+ cur(){try{return localStorage.getItem(SES)||&#x27;&#x27;}catch(e){return&#x27;&#x27;}},
+ user(){const n=ACC.cur().toLowerCase();if(!n)return null;const d=ACC.load();return d[n]||null},
+ update(fn){const n=ACC.cur().toLowerCase(),d=ACC.load();if(!d[n])return null;fn(d[n]);ACC.save(d);ACC.emit();return d[n]},
+ on(fn){subs.push(fn)},
+ emit(){drawBar();subs.forEach(f=&gt;{try{f()}catch(e){}})},
+ async hash(pw,salt){const s=salt+&#x27;:&#x27;+pw;
+  try{if(window.crypto&amp;&amp;crypto.subtle){const b=await crypto.subtle.digest(&#x27;SHA-256&#x27;,new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=&gt;x.toString(16).padStart(2,&#x27;0&#x27;)).join(&#x27;&#x27;)}}catch(e){}
+  let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i&lt;s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1&gt;&gt;&gt;16),2246822507)^Math.imul(h2^(h2&gt;&gt;&gt;13),3266489909);h2=Math.imul(h2^(h2&gt;&gt;&gt;16),2246822507)^Math.imul(h1^(h1&gt;&gt;&gt;13),3266489909);
+  return &#x27;f&#x27;+(h2&gt;&gt;&gt;0).toString(16)+(h1&gt;&gt;&gt;0).toString(16)},
+ async signup(name,pw,pw2){
+  name=(name||&#x27;&#x27;).trim();
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(name))return &#x27;Usernames need 3 to 16 letters, numbers or _ (no spaces).&#x27;;
+  if((pw||&#x27;&#x27;).length&lt;4)return &#x27;Passwords need at least 4 characters.&#x27;;
+  if(pw!==pw2)return &quot;The two passwords don&#x27;t match.&quot;;
+  const d=ACC.load(),k=name.toLowerCase();if(d[k])return &#x27;That username is taken on this device. Try another one, or log in.&#x27;;
+  const salt=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  d[k]={name,salt,hash:await ACC.hash(pw,salt),coins:1000,owned:[],stats:{flights:0,landings:0,races:0,wins:0},created:Date.now()};
+  if(!ACC.save(d))return &quot;This browser won&#x27;t let StarSims save accounts. Try a different browser.&quot;;
+  try{localStorage.setItem(SES,name)}catch(e){}ACC.emit();return null},
+ async login(name,pw){
+  name=(name||&#x27;&#x27;).trim();const d=ACC.load(),u=d[name.toLowerCase()];
+  if(!u)return &#x27;No account with that username on this device. Create one!&#x27;;
+  if(await ACC.hash(pw||&#x27;&#x27;,u.salt)!==u.hash)return &#x27;Wrong password. Try again.&#x27;;
+  try{localStorage.setItem(SES,u.name)}catch(e){}ACC.emit();return null},
+ logout(){try{localStorage.removeItem(SES)}catch(e){}ACC.emit()},
+ open(why,tab){mode=tab||&#x27;in&#x27;;$s(&#x27;saWhy&#x27;).textContent=why||&#x27;&#x27;;$s(&#x27;saErr&#x27;).textContent=&#x27;&#x27;;$s(&#x27;saPass&#x27;).value=&#x27;&#x27;;$s(&#x27;saPass2&#x27;).value=&#x27;&#x27;;setTab();$s(&#x27;saModal&#x27;).hidden=false;setTimeout(()=&gt;$s(&#x27;saUser&#x27;).focus(),30)},
+ close(){$s(&#x27;saModal&#x27;).hidden=true}
+};
+window.SS_ACC=ACC;
+let mode=&#x27;in&#x27;;
+function setTab(){const n=mode===&#x27;new&#x27;;$s(&#x27;saTabIn&#x27;).setAttribute(&#x27;aria-selected&#x27;,!n);$s(&#x27;saTabNew&#x27;).setAttribute(&#x27;aria-selected&#x27;,n);$s(&#x27;saConfirmWrap&#x27;).hidden=!n;$s(&#x27;saGo&#x27;).textContent=n?&#x27;Create my account&#x27;:&#x27;Log in&#x27;;$s(&#x27;saTitle&#x27;).textContent=n?&#x27;Make a StarSims account&#x27;:&#x27;Log in to StarSims&#x27;;$s(&#x27;saPass&#x27;).autocomplete=n?&#x27;new-password&#x27;:&#x27;current-password&#x27;}
+function drawBar(){const u=ACC.user(),b=$s(&#x27;saBar&#x27;);b.textContent=&#x27;&#x27;;
+ if(u){const w=document.createElement(&#x27;span&#x27;);w.className=&#x27;sa-who&#x27;;w.textContent=&#x27;Logged in as &#x27;+u.name+&#x27; · &#x27;;const c=document.createElement(&#x27;span&#x27;);c.className=&#x27;sa-coins&#x27;;c.innerHTML=&#x27;&lt;i class=&quot;sa-coin&quot;&gt;&lt;/i&gt; &#x27;;c.append(u.coins.toLocaleString()+&#x27; coins&#x27;);w.append(c);
+  const o=document.createElement(&#x27;button&#x27;);o.className=&#x27;sa-ghost&#x27;;o.type=&#x27;button&#x27;;o.textContent=&#x27;Log out&#x27;;o.onclick=()=&gt;ACC.logout();b.append(w,o)}
+ else{const i=document.createElement(&#x27;button&#x27;);i.type=&#x27;button&#x27;;i.textContent=&#x27;Log in with your StarSims account&#x27;;i.onclick=()=&gt;ACC.open(&#x27;&#x27;,&#x27;in&#x27;);
+  const n=document.createElement(&#x27;button&#x27;);n.type=&#x27;button&#x27;;n.className=&#x27;sa-ghost&#x27;;n.textContent=&#x27;Create account&#x27;;n.onclick=()=&gt;ACC.open(&#x27;Get 1,000 free coins and more planes!&#x27;,&#x27;new&#x27;);b.append(i,n)}}
+$s(&#x27;saTabIn&#x27;).onclick=()=&gt;{mode=&#x27;in&#x27;;setTab()};$s(&#x27;saTabNew&#x27;).onclick=()=&gt;{mode=&#x27;new&#x27;;setTab()};
+$s(&#x27;saClose&#x27;).onclick=ACC.close;$s(&#x27;saModal&#x27;).addEventListener(&#x27;click&#x27;,e=&gt;{if(e.target.id===&#x27;saModal&#x27;)ACC.close()});
+addEventListener(&#x27;keydown&#x27;,e=&gt;{if(e.key===&#x27;Escape&#x27;&amp;&amp;!$s(&#x27;saModal&#x27;).hidden){e.stopImmediatePropagation();ACC.close()}},true);
+$s(&#x27;saForm&#x27;).addEventListener(&#x27;submit&#x27;,async e=&gt;{e.preventDefault();$s(&#x27;saGo&#x27;).disabled=true;
+ const err=mode===&#x27;new&#x27;?await ACC.signup($s(&#x27;saUser&#x27;).value,$s(&#x27;saPass&#x27;).value,$s(&#x27;saPass2&#x27;).value):await ACC.login($s(&#x27;saUser&#x27;).value,$s(&#x27;saPass&#x27;).value);
+ $s(&#x27;saGo&#x27;).disabled=false;if(err){$s(&#x27;saErr&#x27;).textContent=err;return}ACC.close()});
+addEventListener(&#x27;storage&#x27;,e=&gt;{if(e.key===KEY||e.key===SES)ACC.emit()});
+drawBar();
+}
+&lt;/script&gt;
+&lt;!-- ===== end account bar ===== --&gt;
+
+ &lt;div class=&quot;menu&quot;&gt;
+  &lt;a class=&quot;back&quot; href=&quot;#&quot; onclick=&quot;parent.postMessage(&#x27;close-game&#x27;,&#x27;*&#x27;);return false&quot;&gt;← JHC StarSims&lt;/a&gt;
+  &lt;h1&gt;StarSims Flight&lt;/h1&gt;
+  &lt;p class=&quot;lead&quot;&gt;Pick a place, a time, a mode and a plane. Then fly!&lt;/p&gt;
+  &lt;h2&gt;Where do you want to fly?&lt;/h2&gt;&lt;div class=&quot;row&quot; id=&quot;optMap&quot;&gt;&lt;/div&gt;
+  &lt;h2&gt;What time of day?&lt;/h2&gt;&lt;div class=&quot;row&quot; id=&quot;optTime&quot;&gt;&lt;/div&gt;
+  &lt;h2&gt;What do you want to do?&lt;/h2&gt;&lt;div class=&quot;row&quot; id=&quot;optMode&quot;&gt;&lt;/div&gt;
+  &lt;div id=&quot;startWrap&quot;&gt;&lt;h2&gt;How do you want to start?&lt;/h2&gt;&lt;div class=&quot;row&quot; id=&quot;optStart&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;h2&gt;Choose your plane&lt;/h2&gt;&lt;p class=&quot;lead&quot; id=&quot;shopInfo&quot;&gt;&lt;/p&gt;&lt;div class=&quot;row planes&quot; id=&quot;optPlane&quot;&gt;&lt;/div&gt;
+  &lt;h2&gt;Controls&lt;/h2&gt;
+  &lt;div class=&quot;keys&quot;&gt;
+   &lt;div&gt;&lt;kbd&gt;Shift&lt;/kbd&gt; / &lt;kbd&gt;+&lt;/kbd&gt; more thrust&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;Ctrl&lt;/kbd&gt; / &lt;kbd&gt;Z&lt;/kbd&gt; / &lt;kbd&gt;−&lt;/kbd&gt; less thrust&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;S&lt;/kbd&gt; / &lt;kbd&gt;↓&lt;/kbd&gt; nose up&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;W&lt;/kbd&gt; / &lt;kbd&gt;↑&lt;/kbd&gt; nose down&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;A&lt;/kbd&gt; &lt;kbd&gt;D&lt;/kbd&gt; / &lt;kbd&gt;←&lt;/kbd&gt; &lt;kbd&gt;→&lt;/kbd&gt; roll (and steer on the ground)&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;Q&lt;/kbd&gt; &lt;kbd&gt;E&lt;/kbd&gt; rudder&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;F&lt;/kbd&gt; flaps&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;G&lt;/kbd&gt; landing gear&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;B&lt;/kbd&gt; brakes (hold)&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;Space&lt;/kbd&gt; power-up (race)&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;C&lt;/kbd&gt; camera · &lt;kbd&gt;R&lt;/kbd&gt; restart&lt;/div&gt;
+   &lt;div&gt;&lt;kbd&gt;P&lt;/kbd&gt; pause · &lt;kbd&gt;M&lt;/kbd&gt; sound · &lt;kbd&gt;Esc&lt;/kbd&gt; hangar&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;p class=&quot;note&quot;&gt;How to take off: full thrust, keep straight, and when you pass the rotate speed, gently press S to lift the nose. Planes stay tilted when you roll, so level the wings yourself. A game controller works too.&lt;/p&gt;
+  &lt;p class=&quot;note&quot;&gt;Careful: Ctrl and W together can close the tab on some computers. Z works for less thrust too.&lt;/p&gt;
+  &lt;div class=&quot;gobar&quot;&gt;&lt;button class=&quot;go&quot; id=&quot;go&quot;&gt;Fly!&lt;/button&gt;&lt;span id=&quot;loadMsg&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+ &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;style&gt;
+.hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+.pnl{position:absolute;background:#0b1530b8;color:#fff;border-radius:16px;padding:10px 14px;font:700 15px Nunito,sans-serif}
+.tl{top:12px;left:12px;min-width:200px}
+.tr{top:12px;right:12px;min-width:170px}
+.big{font:700 30px/1.1 Fredoka,sans-serif}
+.big small{font-size:15px}
+.thr{margin-top:6px}
+.thr .bar{background:#ffffff33;height:10px}
+.thr .bar i{background:var(--gold)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12px;font-weight:800;border-radius:8px;padding:2px 8px;background:#ffffff22}
+.chip.on{background:var(--gold);color:var(--ink)}
+.chip.warn{background:var(--coral);color:#fff}
+#rot{color:#9fe0ff}
+#coinLine{margin-top:6px;color:#ffc83d}
+#coinPop{position:absolute;left:50%;top:31%;transform:translateX(-50%);font:700 clamp(18px,3vw,26px) Fredoka,sans-serif;color:#ffc83d;text-shadow:0 2px 0 #0008;opacity:0;white-space:nowrap}
+#coinPop.pop{animation:cpop 1.8s ease-out}
+@keyframes cpop{0%{opacity:0;transform:translate(-50%,12px)}15%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
+#state{margin-top:6px;font-size:14px;color:#ffe08a;max-width:240px}
+.pos{font:700 34px/1.1 Fredoka,sans-serif;color:var(--gold)}
+#stand{font-size:13px;font-weight:700;margin-top:6px;color:#dfe6ff}
+#stand .me{color:var(--gold)}
+#msg{position:absolute;left:50%;top:20%;transform:translateX(-50%);font:700 clamp(22px,4vw,42px)/1.15 Fredoka,sans-serif;color:#fff;text-shadow:0 3px 0 #0007,0 0 18px #0006;text-align:center;width:min(90vw,800px)}
+.help{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#0b153099;color:#fff;border-radius:12px;padding:6px 12px;font-size:13px;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
+#radar{position:absolute;right:14px;bottom:14px;width:clamp(150px,22vw,210px);height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 4px #ffffffcc,0 6px 18px #0005}
+@media(max-width:600px){.help{display:none}.big{font-size:24px}#radar{width:130px}}
+.card{max-width:460px;margin:12vh auto 0;background:#fff;border-radius:24px;padding:26px;text-align:center;box-shadow:0 10px 0 #0003}
+.card h2{font:700 44px/1.05 Fredoka,sans-serif;margin:0 0 8px;color:var(--coral)}
+.card p{font-size:18px;margin:0 0 18px}
+.card .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.card button{min-height:50px;border:0;border-radius:14px;padding:0 22px;font:700 19px Fredoka,sans-serif;background:var(--gold);color:var(--ink)}
+.card button.alt{background:#e6ebf5}
+#crash,#finish{background:#0b153066}
+#results{list-style:none;padding:0;margin:0 0 18px;font-size:18px;text-align:left}
+#results li{padding:4px 10px;border-radius:10px}
+#results li.me{background:#fff3cc;font-weight:800}
+&lt;/style&gt;
+&lt;div class=&quot;hud&quot; id=&quot;hud&quot; hidden&gt;
+ &lt;div class=&quot;pnl tl&quot;&gt;
+  &lt;div class=&quot;big&quot;&gt;&lt;span id=&quot;spd&quot;&gt;0&lt;/span&gt; &lt;small&gt;mph&lt;/small&gt;&lt;/div&gt;
+  &lt;div id=&quot;rot&quot;&gt;&lt;/div&gt;
+  &lt;div&gt;Height &lt;span id=&quot;alt&quot;&gt;0&lt;/span&gt; ft · Climb &lt;span id=&quot;vs&quot;&gt;0&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;thr&quot;&gt;Thrust &lt;span id=&quot;thrN&quot;&gt;0&lt;/span&gt;%&lt;div class=&quot;bar&quot;&gt;&lt;i id=&quot;thr&quot; style=&quot;width:0&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;chips&quot;&gt;&lt;span class=&quot;chip&quot; id=&quot;cFlap&quot;&gt;Flaps up&lt;/span&gt;&lt;span class=&quot;chip&quot; id=&quot;cGear&quot;&gt;Gear down&lt;/span&gt;&lt;span class=&quot;chip&quot; id=&quot;cBrk&quot;&gt;Brakes&lt;/span&gt;&lt;span class=&quot;chip&quot; id=&quot;cSnd&quot;&gt;Sound on&lt;/span&gt;&lt;/div&gt;
+  &lt;div id=&quot;coinLine&quot;&gt;&lt;/div&gt;
+  &lt;div id=&quot;state&quot;&gt;&lt;/div&gt;
+ &lt;/div&gt;
+ &lt;div class=&quot;pnl tr&quot; id=&quot;raceBox&quot; hidden&gt;
+  &lt;div&gt;Lap &lt;span id=&quot;lap&quot;&gt;1/3&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;pos&quot; id=&quot;pos&quot;&gt;1st&lt;/div&gt;
+  &lt;div&gt;Power-up: &lt;span id=&quot;item&quot;&gt;none&lt;/span&gt;&lt;/div&gt;
+  &lt;div id=&quot;stand&quot;&gt;&lt;/div&gt;
+ &lt;/div&gt;
+ &lt;canvas id=&quot;radar&quot; width=&quot;420&quot; height=&quot;420&quot;&gt;&lt;/canvas&gt;
+ &lt;div id=&quot;msg&quot;&gt;&lt;/div&gt;
+ &lt;div id=&quot;coinPop&quot;&gt;&lt;/div&gt;
+ &lt;div class=&quot;help&quot;&gt;Shift/Ctrl thrust · S/W pitch · A/D roll · Q/E rudder · F flaps · G gear · B brakes · C camera · R restart · P pause · Esc hangar&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div id=&quot;crash&quot; class=&quot;overlay&quot; hidden&gt;&lt;div class=&quot;card&quot;&gt;&lt;h2&gt;CRASH!&lt;/h2&gt;&lt;p id=&quot;why&quot;&gt;&lt;/p&gt;&lt;div class=&quot;btns&quot;&gt;&lt;button id=&quot;again&quot;&gt;Try again&lt;/button&gt;&lt;button class=&quot;alt&quot; id=&quot;toMenu1&quot;&gt;Hangar&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;finish&quot; class=&quot;overlay&quot; hidden&gt;&lt;div class=&quot;card&quot;&gt;&lt;h2 id=&quot;finTitle&quot;&gt;Finished!&lt;/h2&gt;&lt;ol id=&quot;results&quot;&gt;&lt;/ol&gt;&lt;p id=&quot;finCoins&quot;&gt;&lt;/p&gt;&lt;div class=&quot;btns&quot;&gt;&lt;button id=&quot;raceAgain&quot;&gt;Race again&lt;/button&gt;&lt;button class=&quot;alt&quot; id=&quot;toMenu2&quot;&gt;Hangar&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+{
+const $=id=&gt;document.getElementById(id);
+
+/* ================= DATA ================= */
+/* tier &#x27;guest&#x27; = anyone can fly; &#x27;account&#x27; = free with a StarSims account; price = buy in the shop */
+const PLANES=[
+ {id:&#x27;cub&#x27;,name:&#x27;Piper J-3 Cub&#x27;,note:&#x27;Slow and gentle. Great for learning.&#x27;,kind:&#x27;high&#x27;,max:40,thrust:3,agi:.9,stall:13,len:7,span:10.7,col:0xffd23a,col2:0x2a2a2a,gear:1.5,tier:&#x27;guest&#x27;},
+ {id:&#x27;c152&#x27;,name:&#x27;Cessna 152&#x27;,note:&#x27;Small two-seat trainer.&#x27;,kind:&#x27;high&#x27;,max:48,thrust:2.9,agi:.85,stall:15,len:7.3,span:10.1,col:0xffffff,col2:0xd8322a,gear:1.5,tier:&#x27;guest&#x27;,nose:true},
+ {id:&#x27;c172&#x27;,name:&#x27;Cessna 172&#x27;,note:&#x27;Easy all-rounder.&#x27;,kind:&#x27;high&#x27;,max:55,thrust:3.2,agi:.8,stall:17,len:8.3,span:11,col:0xffffff,col2:0x2a5bd7,gear:1.6,tier:&#x27;guest&#x27;,nose:true},
+ {id:&#x27;pa28&#x27;,name:&#x27;Piper PA-28 Cherokee&#x27;,note:&#x27;Low-wing family plane.&#x27;,kind:&#x27;low&#x27;,max:58,thrust:3.2,agi:.8,stall:17,len:7.3,span:10.7,col:0xffffff,col2:0x2f8f5a,gear:1.5,tier:&#x27;account&#x27;,nose:true},
+ {id:&#x27;beaver&#x27;,name:&#x27;DHC-2 Beaver&#x27;,note:&#x27;Floatplane. Can land on water!&#x27;,kind:&#x27;float&#x27;,water:true,max:58,thrust:3.2,agi:.75,stall:16,len:9.2,span:14.6,col:0xd8322a,col2:0xffffff,gear:2.6,tier:&#x27;account&#x27;},
+ {id:&#x27;sr22&#x27;,name:&#x27;Cirrus SR22&#x27;,note:&#x27;Modern, sleek and quick.&#x27;,kind:&#x27;low&#x27;,max:85,thrust:4.2,agi:.95,stall:24,len:7.9,span:11.7,col:0xf2f2f2,col2:0x3d4a5c,gear:1.6,price:800,nose:true},
+ {id:&#x27;extra&#x27;,name:&#x27;Extra 330&#x27;,note:&#x27;Stunt plane. Super twisty.&#x27;,kind:&#x27;low&#x27;,max:95,thrust:6,agi:1.5,stall:22,len:7,span:8,col:0xffffff,col2:0xe0302a,gear:1.5,price:1200},
+ {id:&#x27;icon&#x27;,name:&#x27;ICON A5&#x27;,note:&#x27;Tiny sporty seaplane. Lands on water!&#x27;,kind:&#x27;boat&#x27;,nEng:1,water:true,retract:true,max:49,thrust:3.2,agi:1,stall:20,len:7,span:10.8,col:0xffffff,col2:0xff8a3d,gear:1.4,price:1500},
+ {id:&#x27;zero&#x27;,name:&#x27;Mitsubishi A6M Zero&#x27;,note:&#x27;Light, nimble WWII fighter.&#x27;,kind:&#x27;low&#x27;,retract:true,max:110,thrust:5,agi:1.25,stall:27,len:9.1,span:12,col:0xd9d6c4,col2:0xc0392b,gear:1.8,price:1500},
+ {id:&#x27;dc3&#x27;,name:&#x27;Douglas DC-3&#x27;,note:&#x27;Classic twin-prop airliner.&#x27;,kind:&#x27;twin&#x27;,wing:&#x27;low&#x27;,nEng:2,retract:true,max:85,thrust:3.3,agi:.55,stall:30,len:19.7,span:29,col:0xc9ced6,col2:0x1f4fbf,gear:2.6,price:2000},
+ {id:&#x27;spit&#x27;,name:&#x27;Supermarine Spitfire&#x27;,note:&#x27;Famous WWII fighter.&#x27;,kind:&#x27;low&#x27;,retract:true,max:120,thrust:5.5,agi:1.15,stall:30,len:9.1,span:11.2,col:0x6b8a45,col2:0x8a7a5a,gear:1.9,price:2500},
+ {id:&#x27;p51&#x27;,name:&#x27;P-51 Mustang&#x27;,note:&#x27;Fast WWII fighter.&#x27;,kind:&#x27;low&#x27;,retract:true,max:130,thrust:5.5,agi:1.05,stall:32,len:9.8,span:11.3,col:0xc9ced6,col2:0xe6c229,gear:2,price:3000},
+ {id:&#x27;otter&#x27;,name:&#x27;DHC-6 Twin Otter&#x27;,note:&#x27;Twin floatplane. Lands on water!&#x27;,kind:&#x27;float&#x27;,wing:&#x27;high&#x27;,nEng:2,water:true,max:75,thrust:3.4,agi:.6,stall:25,len:15.8,span:19.8,col:0xffffff,col2:0xd8322a,gear:2.8,price:3000},
+ {id:&#x27;pc12&#x27;,name:&#x27;Pilatus PC-12&#x27;,note:&#x27;Fast single turboprop.&#x27;,kind:&#x27;low&#x27;,retract:true,max:135,thrust:4.5,agi:.75,stall:33,len:14.4,span:16.3,col:0xffffff,col2:0x8a1f2d,gear:2.2,price:3500,nose:true},
+ {id:&#x27;kingair&#x27;,name:&#x27;Beechcraft King Air 350&#x27;,note:&#x27;Twin turboprop business plane.&#x27;,kind:&#x27;twin&#x27;,wing:&#x27;low&#x27;,nEng:2,retract:true,max:140,thrust:4.6,agi:.65,stall:38,len:14.2,span:17.6,col:0xffffff,col2:0x2a3f6b,gear:2.2,price:4000,nose:true},
+ {id:&#x27;cl415&#x27;,name:&#x27;Canadair CL-415&#x27;,note:&#x27;Water bomber. Can land on water!&#x27;,kind:&#x27;boat&#x27;,water:true,retract:true,max:75,thrust:3.4,agi:.6,stall:24,len:19.8,span:28.6,col:0xffd23a,col2:0xd8322a,gear:2.4,price:5000},
+ {id:&#x27;c130&#x27;,name:&#x27;Lockheed C-130 Hercules&#x27;,note:&#x27;Huge 4-prop cargo plane.&#x27;,kind:&#x27;twin&#x27;,wing:&#x27;high&#x27;,nEng:4,retract:true,max:150,thrust:3.8,agi:.45,stall:45,len:29.8,span:40.4,col:0x7d8a74,col2:0x5b6650,gear:2.8,price:6000,nose:true},
+ {id:&#x27;lear&#x27;,name:&#x27;Learjet 45&#x27;,note:&#x27;Speedy business jet.&#x27;,kind:&#x27;bizjet&#x27;,retract:true,max:210,thrust:6,agi:.8,stall:52,len:17.7,span:14.6,col:0xffffff,col2:0x3d7bff,gear:2.2,price:7000},
+ {id:&#x27;a320&#x27;,name:&#x27;Airbus A320&#x27;,note:&#x27;Popular airliner.&#x27;,kind:&#x27;liner&#x27;,nEng:2,retract:true,max:180,thrust:3.6,agi:.45,stall:50,len:37.6,span:35.8,col:0xffffff,col2:0x8a1f8a,gear:3.4,price:8000},
+ {id:&#x27;b737&#x27;,name:&#x27;Boeing 737&#x27;,note:&#x27;Big airliner. Needs a long runway.&#x27;,kind:&#x27;liner&#x27;,nEng:2,retract:true,max:180,thrust:3.6,agi:.45,stall:50,len:34,span:34,col:0xffffff,col2:0x1f4fbf,gear:3.4,price:8000},
+ {id:&#x27;f16&#x27;,name:&#x27;F-16 Fighting Falcon&#x27;,note:&#x27;Super fast jet with an afterburner.&#x27;,kind:&#x27;jet&#x27;,retract:true,max:230,thrust:10,agi:1.3,stall:50,len:15,span:9.5,col:0x8d97a3,col2:0x5f6873,gear:2.1,price:10000},
+ {id:&#x27;b747&#x27;,name:&#x27;Boeing 747&#x27;,note:&#x27;The Queen of the Skies. 4 engines!&#x27;,kind:&#x27;liner&#x27;,nEng:4,retract:true,max:200,thrust:3.4,agi:.35,stall:58,len:70.6,span:64.4,col:0xffffff,col2:0xd8322a,gear:4.5,price:12000},
+ {id:&#x27;fa18&#x27;,name:&#x27;F/A-18 Hornet&#x27;,note:&#x27;Navy fighter jet.&#x27;,kind:&#x27;jet&#x27;,retract:true,max:240,thrust:10,agi:1.35,stall:50,len:17.1,span:12.3,col:0x9aa3ad,col2:0x5f6873,gear:2.3,price:12000},
+ {id:&#x27;typhoon&#x27;,name:&#x27;Eurofighter Typhoon&#x27;,note:&#x27;Super agile delta-wing jet.&#x27;,kind:&#x27;jet&#x27;,retract:true,max:260,thrust:11,agi:1.45,stall:52,len:15.9,span:10.9,col:0x8d97a3,col2:0x3d4a5c,gear:2.2,price:15000},
+ {id:&#x27;concorde&#x27;,name:&#x27;Concorde&#x27;,note:&#x27;Supersonic airliner with afterburners!&#x27;,kind:&#x27;jet&#x27;,big:true,retract:true,max:280,thrust:7,agi:.5,stall:62,len:61.7,span:25.6,col:0xffffff,col2:0x1f3f8f,gear:5,price:20000}
+];
+PLANES.forEach(p=&gt;p.size=Math.max(p.len,p.span));
+const MAPOPTS=[
+ {id:&#x27;city&#x27;,name:&#x27;City&#x27;,note:&#x27;Skyscrapers, busy streets, a train and the sea.&#x27;,art:&#x27;&lt;svg viewBox=&quot;0 0 160 70&quot;&gt;&lt;rect width=&quot;160&quot; height=&quot;70&quot; fill=&quot;#bfe1ff&quot;/&gt;&lt;rect y=&quot;56&quot; width=&quot;160&quot; height=&quot;14&quot; fill=&quot;#8d9199&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;20&quot; width=&quot;18&quot; height=&quot;36&quot; fill=&quot;#6f7d99&quot;/&gt;&lt;rect x=&quot;36&quot; y=&quot;8&quot; width=&quot;16&quot; height=&quot;48&quot; fill=&quot;#4f5d7a&quot;/&gt;&lt;rect x=&quot;56&quot; y=&quot;28&quot; width=&quot;22&quot; height=&quot;28&quot; fill=&quot;#8a95ad&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;14&quot; width=&quot;14&quot; height=&quot;42&quot; fill=&quot;#5b6a8a&quot;/&gt;&lt;rect x=&quot;100&quot; y=&quot;32&quot; width=&quot;20&quot; height=&quot;24&quot; fill=&quot;#7b88a3&quot;/&gt;&lt;rect x=&quot;124&quot; y=&quot;56&quot; width=&quot;36&quot; height=&quot;14&quot; fill=&quot;#3d7bff&quot;/&gt;&lt;/svg&gt;&#x27;},
+ {id:&#x27;mountains&#x27;,name:&#x27;Mountains&#x27;,note:&#x27;Snowy peaks, a valley, a lake and a train.&#x27;,art:&#x27;&lt;svg viewBox=&quot;0 0 160 70&quot;&gt;&lt;rect width=&quot;160&quot; height=&quot;70&quot; fill=&quot;#bfe1ff&quot;/&gt;&lt;path d=&quot;M0 70L40 18 70 50 100 8 140 52 160 34V70z&quot; fill=&quot;#6b7280&quot;/&gt;&lt;path d=&quot;M40 18l10 13H30zM100 8l12 16H88z&quot; fill=&quot;#fff&quot;/&gt;&lt;rect y=&quot;60&quot; width=&quot;160&quot; height=&quot;10&quot; fill=&quot;#5f9e45&quot;/&gt;&lt;/svg&gt;&#x27;},
+ {id:&#x27;country&#x27;,name:&#x27;Countryside&#x27;,note:&#x27;Fields, farms, a lake, cars and a train.&#x27;,art:&#x27;&lt;svg viewBox=&quot;0 0 160 70&quot;&gt;&lt;rect width=&quot;160&quot; height=&quot;70&quot; fill=&quot;#bfe1ff&quot;/&gt;&lt;path d=&quot;M0 50q40-14 80 0t80-4V70H0z&quot; fill=&quot;#79b851&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;58&quot; width=&quot;60&quot; height=&quot;12&quot; fill=&quot;#e2c35a&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;60&quot; width=&quot;50&quot; height=&quot;10&quot; fill=&quot;#5f9e45&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;58&quot; width=&quot;50&quot; height=&quot;12&quot; fill=&quot;#a77b4f&quot;/&gt;&lt;rect x=&quot;96&quot; y=&quot;38&quot; width=&quot;20&quot; height=&quot;14&quot; fill=&quot;#c93a2e&quot;/&gt;&lt;path d=&quot;M94 38l12-9 12 9z&quot; fill=&quot;#7a2a22&quot;/&gt;&lt;/svg&gt;&#x27;}
+];
+const TIMEOPTS=[
+ {id:&#x27;morning&#x27;,name:&#x27;Morning&#x27;,note:&#x27;Soft golden light, low sun.&#x27;,art:&#x27;&lt;svg viewBox=&quot;0 0 160 50&quot;&gt;&lt;defs&gt;&lt;linearGradient id=&quot;gm&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;&lt;stop offset=&quot;0&quot; stop-color=&quot;#6f9fe0&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#ffd9b0&quot;/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;&lt;rect width=&quot;160&quot; height=&quot;50&quot; fill=&quot;url(#gm)&quot;/&gt;&lt;circle cx=&quot;40&quot; cy=&quot;38&quot; r=&quot;9&quot; fill=&quot;#fff2c4&quot;/&gt;&lt;rect y=&quot;42&quot; width=&quot;160&quot; height=&quot;8&quot; fill=&quot;#5f8e45&quot;/&gt;&lt;/svg&gt;&#x27;},
+ {id:&#x27;midday&#x27;,name:&#x27;Midday&#x27;,note:&#x27;Bright blue sky, sun up high.&#x27;,art:&#x27;&lt;svg viewBox=&quot;0 0 160 50&quot;&gt;&lt;defs&gt;&lt;linearGradient id=&quot;gd&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;&lt;stop offset=&quot;0&quot; stop-color=&quot;#2f6fd8&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#bfe0ff&quot;/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;&lt;rect width=&quot;160&quot; height=&quot;50&quot; fill=&quot;url(#gd)&quot;/&gt;&lt;circle cx=&quot;120&quot; cy=&quot;12&quot; r=&quot;8&quot; fill=&quot;#fffbe6&quot;/&gt;&lt;rect y=&quot;42&quot; width=&quot;160&quot; height=&quot;8&quot; fill=&quot;#6fae4f&quot;/&gt;&lt;/svg&gt;&#x27;},
+ {id:&#x27;sunset&#x27;,name:&#x27;Sunset&#x27;,note:&#x27;Orange sky, long shadows.&#x27;,art:&#x27;&lt;svg viewBox=&quot;0 0 160 50&quot;&gt;&lt;defs&gt;&lt;linearGradient id=&quot;gs&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;&lt;stop offset=&quot;0&quot; stop-color=&quot;#2b3a7a&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#ff9a5a&quot;/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;&lt;rect width=&quot;160&quot; height=&quot;50&quot; fill=&quot;url(#gs)&quot;/&gt;&lt;circle cx=&quot;110&quot; cy=&quot;42&quot; r=&quot;10&quot; fill=&quot;#ffcf8a&quot;/&gt;&lt;rect y=&quot;42&quot; width=&quot;160&quot; height=&quot;8&quot; fill=&quot;#3f4a35&quot;/&gt;&lt;/svg&gt;&#x27;}
+];
+const MODEOPTS=[{id:&#x27;free&#x27;,name:&#x27;Fly around&#x27;,note:&#x27;Explore, take off and land anywhere.&#x27;},{id:&#x27;race&#x27;,name:&#x27;Race&#x27;,note:&#x27;Race 4 bots through the rings. 3 laps!&#x27;}];
+const STARTOPTS=[{id:&#x27;runway&#x27;,name:&#x27;On the runway&#x27;,note:&#x27;Speed up and take off.&#x27;},{id:&#x27;air&#x27;,name:&#x27;In the air&#x27;,note:&#x27;Start already flying.&#x27;}];
+let sel={map:&#x27;city&#x27;,time:&#x27;midday&#x27;,mode:&#x27;free&#x27;,start:&#x27;runway&#x27;,plane:&#x27;c172&#x27;};
+try{Object.assign(sel,JSON.parse(localStorage.getItem(&#x27;starsims-flight&#x27;)||&#x27;{}&#x27;))}catch(e){}
+
+/* ================= MENU ================= */
+function optHTML(o,group){return `&lt;button class=&quot;opt&quot; data-g=&quot;${group}&quot; data-v=&quot;${o.id}&quot; aria-pressed=&quot;${sel[group]===o.id}&quot;&gt;${o.art||&#x27;&#x27;}&lt;b&gt;${o.name}&lt;/b&gt;&lt;small&gt;${o.note}&lt;/small&gt;&lt;/button&gt;`}
+const ACC=window.SS_ACC;
+function planeState(p){const u=ACC&amp;&amp;ACC.user();if(p.tier===&#x27;guest&#x27;)return&#x27;free&#x27;;if(!u)return&#x27;locked&#x27;;if(p.tier===&#x27;account&#x27;||(u.owned||[]).includes(p.id))return&#x27;owned&#x27;;return&#x27;buy&#x27;}
+const usable=p=&gt;{const st=planeState(p);return st===&#x27;free&#x27;||st===&#x27;owned&#x27;};
+let pendingBuy=null,shopMsg=&#x27;&#x27;;
+function planeHTML(p){const st=planeState(p),u=ACC&amp;&amp;ACC.user();
+ let badge=&#x27;&#x27;;
+ if(st===&#x27;free&#x27;)badge=&#x27;&lt;span class=&quot;pbadge free&quot;&gt;Free&lt;/span&gt;&#x27;;
+ else if(st===&#x27;owned&#x27;)badge=&#x27;&lt;span class=&quot;pbadge own&quot;&gt;Yours&lt;/span&gt;&#x27;;
+ else if(st===&#x27;locked&#x27;)badge=`&lt;span class=&quot;pbadge lock&quot;&gt;Log in to unlock${p.price?&#x27; · &#x27;+p.price.toLocaleString()+&#x27; coins&#x27;:&#x27;&#x27;}&lt;/span&gt;`;
+ else badge=`&lt;span class=&quot;pbadge buy&quot; data-buy=&quot;${p.id}&quot;&gt;${pendingBuy===p.id?&#x27;Tap again to buy!&#x27;:&#x27;Buy · &#x27;+p.price.toLocaleString()+&#x27; coins&#x27;}&lt;/span&gt;`;
+ return `&lt;button class=&quot;opt${usable(p)?&#x27;&#x27;:&#x27; locked&#x27;}&quot; data-g=&quot;plane&quot; data-v=&quot;${p.id}&quot; aria-pressed=&quot;${sel.plane===p.id}&quot;&gt;${badge}&lt;b&gt;${p.name}&lt;/b&gt;&lt;small&gt;${p.note}&lt;/small&gt;
+ &lt;div class=&quot;stat&quot;&gt;Speed&lt;div class=&quot;bar&quot;&gt;&lt;i style=&quot;width:${Math.round(p.max/280*100)}%&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;
+ &lt;div class=&quot;stat&quot;&gt;Agility&lt;div class=&quot;bar ag&quot;&gt;&lt;i style=&quot;width:${Math.round(p.agi/1.5*100)}%&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;
+ ${p.water?&#x27;&lt;span class=&quot;tag&quot;&gt;Lands on water&lt;/span&gt;&#x27;:&#x27;&#x27;}${p.retract?&#x27;&lt;span class=&quot;tag&quot;&gt;Gear goes up&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;/button&gt;`}
+function drawMenu(){
+ $(&#x27;optMap&#x27;).innerHTML=MAPOPTS.map(o=&gt;optHTML(o,&#x27;map&#x27;)).join(&#x27;&#x27;);
+ $(&#x27;optTime&#x27;).innerHTML=TIMEOPTS.map(o=&gt;optHTML(o,&#x27;time&#x27;)).join(&#x27;&#x27;);
+ $(&#x27;optMode&#x27;).innerHTML=MODEOPTS.map(o=&gt;optHTML(o,&#x27;mode&#x27;)).join(&#x27;&#x27;);
+ $(&#x27;optStart&#x27;).innerHTML=STARTOPTS.map(o=&gt;optHTML(o,&#x27;start&#x27;)).join(&#x27;&#x27;);
+ if(!usable(PLANES.find(p=&gt;p.id===sel.plane)||PLANES[2]))sel.plane=&#x27;c172&#x27;;
+ $(&#x27;optPlane&#x27;).innerHTML=PLANES.map(planeHTML).join(&#x27;&#x27;);
+ const u=ACC&amp;&amp;ACC.user();$(&#x27;shopInfo&#x27;).textContent=shopMsg||(u?`You have ${u.coins.toLocaleString()} coins. Earn more by taking off, landing, flying through rings and winning races.`:&#x27;Guests can fly 3 planes. Log in or make a StarSims account to unlock more planes and earn coins for the shop.&#x27;);shopMsg=&#x27;&#x27;;
+ $(&#x27;startWrap&#x27;).hidden=sel.mode===&#x27;race&#x27;;
+}
+document.querySelector(&#x27;.menu&#x27;).addEventListener(&#x27;click&#x27;,e=&gt;{const b=e.target.closest(&#x27;.opt&#x27;);if(!b)return;
+ if(b.dataset.g===&#x27;plane&#x27;){const p=PLANES.find(x=&gt;x.id===b.dataset.v),st=planeState(p);
+  if(st===&#x27;locked&#x27;){ACC&amp;&amp;ACC.open(`Make a StarSims account to fly the ${p.name}!`,&#x27;new&#x27;);return}
+  if(st===&#x27;buy&#x27;){const u=ACC.user();
+   if(u.coins&lt;p.price){pendingBuy=null;shopMsg=`You need ${(p.price-u.coins).toLocaleString()} more coins for the ${p.name}. Keep flying!`;drawMenu();return}
+   if(pendingBuy!==p.id){pendingBuy=p.id;drawMenu();return}
+   ACC.update(x=&gt;{x.coins-=p.price;x.owned=[...(x.owned||[]),p.id]});pendingBuy=null;shopMsg=`You bought the ${p.name}! It&#x27;s in your hangar now.`;sel.plane=p.id;try{localStorage.setItem(&#x27;starsims-flight&#x27;,JSON.stringify(sel))}catch(err){}drawMenu();return}}
+ pendingBuy=null;sel[b.dataset.g]=b.dataset.v;try{localStorage.setItem(&#x27;starsims-flight&#x27;,JSON.stringify(sel))}catch(err){}drawMenu()});
+drawMenu();
+if(ACC)ACC.on(()=&gt;{pendingBuy=null;drawMenu()});
+
+if(!window.THREE){$(&#x27;loadMsg&#x27;).textContent=&#x27;The 3D engine could not load. Check the internet and reload the page.&#x27;;$(&#x27;go&#x27;).disabled=true;}
+else game();
+
+function game(){
+const T=THREE;
+const V=(x=0,y=0,z=0)=&gt;new T.Vector3(x,y,z);
+const AX=V(1,0,0),AY=V(0,1,0),AZ=V(0,0,1),G=9.8,A0=.05,AS=.28;
+const FLAP=[{cl:0,cd:0,n:&#x27;Flaps up&#x27;},{cl:.2,cd:.35,n:&#x27;Flaps half&#x27;},{cl:.4,cd:.8,n:&#x27;Flaps full&#x27;}];
+const clamp=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
+const smooth=(a,b,x)=&gt;{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const tq=new T.Quaternion(),tq2=new T.Quaternion();
+const rotLocal=(q,ax,a)=&gt;q.multiply(tq.setFromAxisAngle(ax,a));
+const rotWorld=(q,ax,a)=&gt;q.premultiply(tq.setFromAxisAngle(ax,a));
+
+/* ---- noise ---- */
+let SEED=1;
+function hsh(i,j){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+SEED)|0;h=Math.imul(h^(h&gt;&gt;&gt;13),1274126177);h^=h&gt;&gt;&gt;16;return (h&gt;&gt;&gt;0)/4294967296}
+function noise(x,z){const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);const a=hsh(i,j),b=hsh(i+1,j),c=hsh(i,j+1),d=hsh(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,z,o=4){let s=0,a=1,t=0;for(let k=0;k&lt;o;k++){s+=noise(x,z)*a;t+=a;a*=.5;x*=2.03;z*=2.03}return s/t}
+function rng(s){return()=&gt;{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s&gt;&gt;&gt;15,1|s);t=t+Math.imul(t^t&gt;&gt;&gt;7,61|t)^t;return((t^t&gt;&gt;&gt;14)&gt;&gt;&gt;0)/4294967296}}
+
+/* ---- renderer ---- */
+const renderer=new T.WebGLRenderer({canvas:$(&#x27;c&#x27;),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const camera=new T.PerspectiveCamera(65,1,0.5,14000);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener(&#x27;resize&#x27;,resize);resize();
+
+/* ---- time of day ---- */
+const TIMES={
+ morning:{zen:0x5d8fd6,hor:0xffd9b0,sun:[1,.32,.35],sunC:0xffe2bd,sunI:.95,hemS:0xdce8ff,hemG:0x6a6a50,hemI:.55,cloud:0xfff0e0,fog:0xf3d6b8},
+ midday:{zen:0x2f6fd8,hor:0xc4e2ff,sun:[.35,1,.25],sunC:0xffffff,sunI:.9,hemS:0xd8ecff,hemG:0x6a7a4a,hemI:.65,cloud:0xffffff,fog:0xc4e2ff},
+ sunset:{zen:0x2b3a7a,hor:0xff9a5a,sun:[-1,.13,.25],sunC:0xffae70,sunI:.9,hemS:0xffc9a0,hemG:0x3a3048,hemI:.45,cloud:0xffc0a0,fog:0xe89a72}
+};
+
+/* ---- terrain grid ---- */
+const SIZE=8000,SEG=220,HALF=SIZE/2,CELL=SIZE/SEG,LIM=3600;
+const H=new Float32Array((SEG+1)*(SEG+1));
+function groundAt(x,z){
+ const gx=clamp((x+HALF)/CELL,0,SEG-0.001),gz=clamp((z+HALF)/CELL,0,SEG-0.001);
+ const i=Math.floor(gx),j=Math.floor(gz),fx=gx-i,fz=gz-j,r=SEG+1;
+ const a=H[j*r+i],b=H[j*r+i+1],c=H[(j+1)*r+i],d=H[(j+1)*r+i+1];
+ return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz;
+}
+function slopeAt(x,z){const e=8;return Math.hypot(groundAt(x+e,z)-groundAt(x-e,z),groundAt(x,z+e)-groundAt(x,z-e))/(2*e)}
+
+/* ---- colours ---- */
+const C=h=&gt;new T.Color(h);
+const COL={grass:C(0x6fae4f),grass2:C(0x5f9e45),forest:C(0x3f7d3a),rock:C(0x80776e),snow:C(0xf4f6fa),sand:C(0xe3cf95),conc:C(0x9a9ea6),wheat:C(0xe2c35a),soil:C(0xa77b4f),lime:C(0x9ccc5a)};
+
+/* ---- maps ---- */
+const vx=z=&gt;Math.sin(z/900)*500;
+const MAPS={
+ city:{seed:11,runway:{x:-2700,z:0,len:1600,w:50,h:2},
+  h(x,z){let h=2;if(x&gt;2000)h=2-(x-2000)*.06;h=Math.max(h,-14);h+=smooth(-2500,-3700,z)*fbm(x/700,z/700)*420*smooth(2000,1600,x);return h},
+  col(x,z,h,s){if(h&lt;1.2)return COL.sand;if(h&gt;8)return s&gt;.6?COL.rock:COL.forest;if(x&gt;-1680&amp;&amp;x&lt;1980&amp;&amp;z&gt;-2300&amp;&amp;z&lt;2300)return COL.conc;return COL.grass},
+  course(){const p=[];for(let i=0;i&lt;10;i++){const a=i/10*Math.PI*2;p.push([150+Math.cos(a)*2000,Math.sin(a)*1700])}return p}},
+ mountains:{seed:23,runway:{x:-330,z:-1800,len:1500,w:50,h:25},
+  h(x,z){const dv=Math.abs(x-vx(z));const m=smooth(120,900,dv);let r=0,a=1,f=1/1600,t=0;for(let k=0;k&lt;5;k++){const n=noise(x*f,z*f);r+=(1-Math.abs(2*n-1))**2*a;t+=a;a*=.5;f*=2.1}r/=t;
+   let h=25+m*(r*1500+60);const d=Math.hypot(x-474,z-1700);if(d&lt;560){const k2=smooth(220,560,d);h=h*k2-18*(1-k2)}return h},
+  col(x,z,h,s){if(h&lt;2)return COL.sand;if(h&gt;850)return COL.snow;if(s&gt;.75||h&gt;520)return COL.rock;if(h&lt;160)return s&lt;.2?COL.grass:COL.grass2;return COL.forest},
+  course(){const p=[];[-2800,-1400,0,1300,2500].forEach(z=&gt;p.push([vx(z)-160,z]));[2200,900,-400,-1700,-3000].forEach(z=&gt;p.push([vx(z)+230,z]));return p}},
+ country:{seed:37,runway:{x:-1500,z:-600,len:1400,w:45},
+  h(x,z){let h=10+(fbm(x/1800,z/1800)-.5)*130+(fbm(x/400,z/400)-.5)*14;const d=Math.hypot(x+200,z-1100);if(d&lt;560){const k2=smooth(220,560,d);h=h*k2-12*(1-k2)}return h},
+  col(x,z,h,s){if(h&lt;1.5)return COL.sand;if(s&gt;.5)return COL.forest;const pal=[COL.grass,COL.wheat,COL.grass2,COL.soil,COL.lime,COL.grass];return pal[Math.floor(hsh(Math.floor(x/260),Math.floor(z/260)+99)*pal.length)]},
+  course(){const p=[];for(let i=0;i&lt;10;i++){const a=i/10*Math.PI*2;p.push([Math.cos(a)*2100,Math.sin(a)*1700])}return p}}
+};
+
+/* ---- textures ---- */
+function canvasTex(w,h,draw,rep){const c=document.createElement(&#x27;canvas&#x27;);c.width=w;c.height=h;draw(c.getContext(&#x27;2d&#x27;),w,h);const t=new T.CanvasTexture(c);if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep)}t.anisotropy=4;return t}
+const TEX={};
+function tex(){if(TEX.detail)return TEX;
+ TEX.detail=canvasTex(128,128,(g,w,h)=&gt;{const d=g.createImageData(w,h);for(let i=0;i&lt;w*h;i++){const v=215+Math.random()*40;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255}g.putImageData(d,0,0)},260);
+ TEX.win=canvasTex(64,128,(g)=&gt;{g.fillStyle=&#x27;#fff&#x27;;g.fillRect(0,0,64,128);for(let y=6;y&lt;124;y+=14)for(let x=5;x&lt;60;x+=15){g.fillStyle=Math.random()&lt;.2?&#x27;#ffe9a8&#x27;:&#x27;#8ea4c2&#x27;;g.fillRect(x,y,9,8)}});
+ TEX.cloud=canvasTex(128,128,(g)=&gt;{const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,&#x27;rgba(255,255,255,1)&#x27;);r.addColorStop(.5,&#x27;rgba(255,255,255,.7)&#x27;);r.addColorStop(1,&#x27;rgba(255,255,255,0)&#x27;);g.fillStyle=r;g.fillRect(0,0,128,128)});
+ TEX.glow=canvasTex(64,64,(g)=&gt;{const r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,&#x27;rgba(255,255,255,1)&#x27;);r.addColorStop(.35,&#x27;rgba(255,200,120,.8)&#x27;);r.addColorStop(1,&#x27;rgba(255,120,40,0)&#x27;);g.fillStyle=r;g.fillRect(0,0,64,64)});
+ TEX.q=canvasTex(64,64,(g)=&gt;{g.fillStyle=&#x27;#ffc83d&#x27;;g.fillRect(0,0,64,64);g.strokeStyle=&#x27;#fff&#x27;;g.lineWidth=6;g.strokeRect(3,3,58,58);g.fillStyle=&#x27;#fff&#x27;;g.font=&#x27;bold 46px sans-serif&#x27;;g.textAlign=&#x27;center&#x27;;g.textBaseline=&#x27;middle&#x27;;g.fillText(&#x27;?&#x27;,32,35)});
+ return TEX}
+function runwayTex(){return canvasTex(128,2048,(g,w,h)=&gt;{g.fillStyle=&#x27;#3a3d42&#x27;;g.fillRect(0,0,w,h);
+ for(let i=0;i&lt;5000;i++){g.fillStyle=`rgba(${Math.random()&lt;.5?255:0},${Math.random()&lt;.5?255:0},255,.04)`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+ g.fillStyle=&#x27;#f2f2f2&#x27;;g.fillRect(4,0,3,h);g.fillRect(w-7,0,3,h);
+ for(let y=230;y&lt;h-230;y+=70)g.fillRect(w/2-2,y,4,38);
+ for(let k=0;k&lt;8;k++){const x=12+k*13+(k&gt;=4?10:0);g.fillRect(x,h-70,8,56);g.fillRect(x,14,8,56)}
+ g.font=&#x27;bold 54px sans-serif&#x27;;g.textAlign=&#x27;center&#x27;;g.fillText(&#x27;36&#x27;,w/2,h-100);
+ g.save();g.translate(w/2,100);g.rotate(Math.PI);g.fillText(&#x27;18&#x27;,0,0);g.restore();
+ g.fillRect(20,h-200,20,40);g.fillRect(w-40,h-200,20,40);g.fillRect(20,160,20,40);g.fillRect(w-40,160,20,40)})}
+
+/* ---- helpers to build things ---- */
+const lam=c=&gt;new T.MeshLambertMaterial({color:c});
+function bx(w,h,d,m,x=0,y=0,z=0){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o}
+function densify(pts,step,closed){const out=[];const n=pts.length,segs=closed?n:n-1;for(let i=0;i&lt;segs;i++){const a=pts[i],b=pts[(i+1)%n];const l=Math.hypot(b[0]-a[0],b[1]-a[1]);const k=Math.max(1,Math.ceil(l/step));for(let j=0;j&lt;k;j++)out.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k])}if(!closed)out.push(pts[n-1]);return out}
+function strip(pts,w,color,yoff,closed,off=0){
+ const d=densify(pts,20,closed),n=d.length,pos=[],idx=[];
+ for(let i=0;i&lt;n;i++){const a=closed?d[(i-1+n)%n]:d[Math.max(0,i-1)],b=closed?d[(i+1)%n]:d[Math.min(n-1,i+1)];
+  const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,ux=-dz/l,uz=dx/l,nx=ux*w/2,nz=uz*w/2,cx=d[i][0]+ux*off,cz=d[i][1]+uz*off;const gc=groundAt(cx,cz);
+  for(const s of [1,-1]){const x=cx+nx*s,z=cz+nz*s;pos.push(x,Math.max(gc,groundAt(x,z))+yoff,z)}}
+ const segs=closed?n:n-1;for(let i=0;i&lt;segs;i++){const a=2*i,b=a+1,c=2*((i+1)%n),e=c+1;idx.push(a,c,b,b,c,e)}
+ const g=new T.BufferGeometry();g.setAttribute(&#x27;position&#x27;,new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+ const m=new T.Mesh(g,new T.MeshLambertMaterial({color,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;return m;
+}
+function inst(geo,mat,list,shadow){const m=new T.InstancedMesh(geo,mat,Math.max(1,list.length));const o=new T.Object3D(),c=new T.Color();
+ if(!list.length)m.count=0;
+ list.forEach((a,i)=&gt;{o.position.set(a[0],a[1],a[2]);o.scale.set(a[3],a[4],a[5]);o.rotation.set(0,a[7]||0,0);o.updateMatrix();m.setMatrixAt(i,o.matrix);if(a[6]!=null){c.set(a[6]);m.setColorAt(i,c)}});
+ m.frustumCulled=false;if(shadow){m.castShadow=true;m.receiveShadow=true}return m}
+function mkPath(pts,closed){const p=pts.slice();if(closed)p.push(pts[0]);const cum=[0];for(let i=1;i&lt;p.length;i++)cum.push(cum[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return{p,cum,len:cum[cum.length-1],closed}}
+function along(P,s){const L=P.len;let flip=false;if(P.closed)s=((s%L)+L)%L;else{s=((s%(2*L))+2*L)%(2*L);if(s&gt;L){s=2*L-s;flip=true}}
+ let i=0;while(i&lt;P.cum.length-2&amp;&amp;P.cum[i+1]&lt;s)i++;const a=P.p[i],b=P.p[i+1],t=(s-P.cum[i])/((P.cum[i+1]-P.cum[i])||1);
+ const dx=b[0]-a[0],dz=b[1]-a[1];return[a[0]+dx*t,a[1]+dz*t,Math.atan2(dx,dz)+(flip?Math.PI:0)]}
+function nearRunway(x,z,m){const R=world.map.runway;return Math.abs(x-R.x)&lt;R.w/2+m&amp;&amp;Math.abs(z-R.z)&lt;R.len/2+m}
+function shadowAll(o){o.traverse(c=&gt;{if(c.isMesh&amp;&amp;!c.userData.noShadow){c.castShadow=true;c.receiveShadow=true}});return o}
+
+/* ---- vehicles ---- */
+const CARCOLS=[0xe23b3b,0x3d7bff,0xffc83d,0xffffff,0x2f2f36,0x37b36b,0xff8a3d,0x9b5de5];
+function makeCar(r){const g=new T.Group();const c=CARCOLS[Math.floor(r()*CARCOLS.length)];g.add(bx(2.2,1.3,4.6,lam(c),0,.95,0));g.add(bx(1.9,1,2.4,lam(0x2b3442),0,1.9,-.2));g.scale.setScalar(1.7);return shadowAll(g)}
+/* train cars: the front of every car is +Z, the way it drives */
+function makeTrainCar(i){const g=new T.Group();const D=lam(0x2b3442),Wh=lam(0x222222);
+ if(i===0){g.add(bx(3.4,3.4,13,lam(0xd8322a),0,2.9,-1.5));g.add(bx(3.4,4.6,4,lam(0xd8322a),0,3.5,5.5));g.add(bx(3,1.3,.2,D,0,4.6,7.55));g.add(bx(3.6,.5,4.2,lam(0x333333),0,6,5.5));
+  const nose=new T.Mesh(new T.CylinderGeometry(1.6,1.6,10,12),lam(0xb02a22));nose.rotation.x=Math.PI/2;nose.position.set(0,3.4,-2.5);g.add(nose);g.add(bx(.8,1.6,.8,lam(0x333333),0,5.4,-6));
+  const lamp=new T.Mesh(new T.SphereGeometry(.35,8,6),new T.MeshBasicMaterial({color:0xfff2b0}));lamp.position.set(0,3.4,7.7);lamp.userData.noShadow=true;g.add(lamp)}
+ else{const c=[0x2a5bd7,0x37b36b,0xffc83d,0x8a8f99][i%4];g.add(bx(3.4,3.8,16,lam(c),0,3.1,0));g.add(bx(3.6,.4,16.4,lam(0x333333),0,5.2,0));for(let w=-6;w&lt;=6;w+=3)g.add(bx(3.5,1,1.6,lam(0xdfefff),0,3.6,w))}
+ for(const z of [-5.5,5.5])for(const s of [-1,1]){const w=new T.Mesh(new T.CylinderGeometry(.8,.8,.4,10),Wh);w.rotation.z=Math.PI/2;w.position.set(s*1.5,.8,z);g.add(w)}
+ return shadowAll(g)}
+/* cars drive on the right-hand side of the road */
+function addCars(W,paths,n,r,lane){for(let k=0;k&lt;n;k++){const P=paths[Math.floor(r()*paths.length)];const m=makeCar(r);W.scene.add(m);W.vehicles.push({type:&#x27;car&#x27;,path:P,s:r()*P.len*2,v:(10+r()*10)*(r()&lt;.5?1:-1),parts:[m],gap:0,lane})}}
+function parkCar(W,x,z,a,r){const m=makeCar(r);m.position.set(x,groundAt(x,z)+.3,z);m.rotation.y=a;W.scene.add(m);W.vehicles.push({type:&#x27;car&#x27;,parked:true,parts:[m]})}
+/* a real-looking railway: stones, wooden sleepers and two steel rails */
+function addTrain(W,pts,closed,v){const P=mkPath(pts,closed);
+ W.scene.add(strip(pts,5,0x8a7f72,.3,closed));
+ for(const s of [-.75,.75])W.scene.add(strip(pts,.3,0x9aa3ad,.75,closed,s));
+ const sl=[];for(let s=0;s&lt;P.len;s+=2.4){const[x,z,a]=along(P,s);sl.push([x,groundAt(x,z)+.4,z,2.8,.25,.6,null,a])}
+ W.scene.add(inst(new T.BoxGeometry(1,1,1),lam(0x6b4a2e),sl,false));
+ const parts=[];for(let i=0;i&lt;5;i++){const m=makeTrainCar(i);W.scene.add(m);parts.push(m)}W.vehicles.push({type:&#x27;train&#x27;,path:P,s:0,v,parts,gap:18,lane:0})}
+
+/* ---- map builders ---- */
+function buildCity(W,r){
+ const xs=[],zs=[];for(let x=-1600;x&lt;=1900;x+=190)xs.push(x);for(let z=-2200;z&lt;=2200;z+=190)zs.push(z);
+ const roads=[];xs.forEach(x=&gt;roads.push([[x,-2250],[x,2250]]));zs.forEach(z=&gt;roads.push([[-1650,z],[1950,z]]));
+ roads.forEach(p=&gt;W.scene.add(strip(p,22,0x3b3f47,.3,false)));
+ const B=W.buildings,trees=[];const pal=[0xd9dde4,0xb8c4d6,0x9fb0c8,0xe8d9c4,0xc9b49b,0x8fa3bf,0xf0f0f0,0xa7b8a0];
+ for(let a=0;a&lt;xs.length-1;a++)for(let b=0;b&lt;zs.length-1;b++){
+  const x0=xs[a]+11,x1=xs[a+1]-11,z0=zs[b]+11,z1=zs[b+1]-11,cx=(x0+x1)/2,cz=(z0+z1)/2;
+  const cf=Math.max(.15,1-Math.hypot(cx-150,cz)/2400);
+  if(r()&lt;.07){for(let k=0;k&lt;7;k++)trees.push([x0+10+r()*(x1-x0-20),z0+10+r()*(z1-z0-20),.8+r()*.5]);continue}
+  for(let u=0;u&lt;2;u++)for(let v=0;v&lt;2;v++){if(r()&lt;.12)continue;const lw=(x1-x0)/2,ld=(z1-z0)/2;
+   const w=36+r()*(lw-44),d=36+r()*(ld-44),h=12+r()**2*270*cf+r()*18;
+   B.push({x:x0+lw*(u+.5),z:z0+ld*(v+.5),w,d,h,y0:2,c:pal[Math.floor(r()*pal.length)]})}}
+ B.push({x:-2560,z:320,w:60,d:220,h:18,y0:2,c:0xe8e8e8},{x:-2560,z:-120,w:14,d:14,h:48,y0:2,c:0xcfd6e0},{x:-2580,z:-420,w:70,d:90,h:22,y0:2,c:0x9fb0c8});
+ W.trees=trees;W.treeKind=&#x27;round&#x27;;
+ addCars(W,roads.map(p=&gt;mkPath(p,false)),90,r,5.5);
+ for(let k=0;k&lt;4;k++)for(let j=0;j&lt;8;j++)parkCar(W,-2470-k*9,180+j*7,Math.PI/2,r);
+ for(let k=0;k&lt;40;k++){const x=xs[Math.floor(r()*xs.length)]+(r()&lt;.5?-1:1)*9.5,z=-2100+r()*4200;parkCar(W,x,z,0,r)}
+ addTrain(W,[[-1650,-2280],[1975,-2280],[1975,2280],[-1650,2280]],true,26);
+}
+function buildMountains(W,r){
+ const rail=[],road=[];for(let z=-3800;z&lt;=1000;z+=100){rail.push([vx(z)+140,z]);road.push([vx(z)-110,z])}
+ W.scene.add(strip(road,14,0x3b3f47,.35,false));
+ addTrain(W,rail,false,22);
+ addCars(W,[mkPath(road,false)],26,r,3.5);
+ const B=W.buildings;for(let k=0;k&lt;14;k++){const z=-3400+r()*4300,x=vx(z)+(r()&lt;.5?-1:1)*(200+r()*120);const g=groundAt(x,z);if(g&lt;3||slopeAt(x,z)&gt;.3||nearRunway(x,z,120))continue;B.push({x,z,w:14,d:11,h:8,y0:g-1,c:[0x9c6b43,0xc9a36b,0xd8322a][k%3]});parkCar(W,x+12,z,0,r)}
+ for(let j=0;j&lt;6;j++)parkCar(W,-330+75,-1800+300+j*7,Math.PI/2,r);
+ const trees=[];for(let k=0;k&lt;5000&amp;&amp;trees.length&lt;1600;k++){const x=(r()-.5)*7600,z=(r()-.5)*7600,g=groundAt(x,z);if(g&lt;3||g&gt;450||slopeAt(x,z)&gt;.5||nearRunway(x,z,90)||Math.abs(x-vx(z)-15)&lt;170)continue;trees.push([x,z,.8+r()*.6])}
+ W.trees=trees;W.treeKind=&#x27;pine&#x27;;
+}
+function buildCountry(W,r){
+ const ra=[],rb=[];for(let x=-3800;x&lt;=3800;x+=100)ra.push([x,-1900+Math.sin(x/700)*300]);for(let z=-3800;z&lt;=3800;z+=100)rb.push([400+Math.sin(z/600)*250,z]);
+ W.scene.add(strip(ra,14,0x3b3f47,.35,false));W.scene.add(strip(rb,14,0x3b3f47,.35,false));
+ addCars(W,[mkPath(ra,false),mkPath(rb,false)],44,r,3.5);
+ const rail=[];for(let i=0;i&lt;72;i++){const a=i/72*Math.PI*2;rail.push([Math.cos(a)*2600,Math.sin(a)*2000])}
+ addTrain(W,rail,true,24);
+ const B=W.buildings;
+ for(let k=0;k&lt;60&amp;&amp;B.length&lt;44;k++){const x=(r()-.5)*6400,z=(r()-.5)*6400,g=groundAt(x,z);if(g&lt;3||slopeAt(x,z)&gt;.15||nearRunway(x,z,150))continue;
+  B.push({x,z,w:16,d:26,h:13,y0:g-1,c:0xc93a2e,roof:true},{x:x+16,z:z-8,w:7,d:7,h:22,y0:g-1,c:0xd9dde4});parkCar(W,x-14,z+6,0,r);parkCar(W,x-14,z-4,0,r)}
+ for(let j=0;j&lt;6;j++)parkCar(W,-1500+80,-600+300+j*7,Math.PI/2,r);
+ const trees=[];for(let c=0;c&lt;70;c++){const cx=(r()-.5)*7200,cz=(r()-.5)*7200;for(let k=0;k&lt;16;k++){const x=cx+(r()-.5)*180,z=cz+(r()-.5)*180,g=groundAt(x,z);if(g&lt;2||nearRunway(x,z,80))continue;trees.push([x,z,.8+r()*.6])}}
+ W.trees=trees;W.treeKind=&#x27;round&#x27;;
+}
+const BUILDERS={city:buildCity,mountains:buildMountains,country:buildCountry};
+
+/* ---- sky ---- */
+function makeSky(TM){
+ const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{zen:{value:C(TM.zen)},hor:{value:C(TM.hor)},sunDir:{value:V(...TM.sun).normalize()},sunC:{value:C(TM.sunC)}},
+  vertexShader:&#x27;varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}&#x27;,
+  fragmentShader:&#x27;uniform vec3 zen;uniform vec3 hor;uniform vec3 sunDir;uniform vec3 sunC;varying vec3 vW;void main(){vec3 d=normalize(vW-cameraPosition);float h=clamp(d.y,0.,1.);vec3 c=mix(hor,zen,pow(h,.55));if(d.y&lt;0.)c=hor*.92;float s=max(dot(d,sunDir),0.);c+=sunC*(pow(s,900.)*3.+pow(s,12.)*.22);gl_FragColor=vec4(c,1.);}&#x27;});
+ const m=new T.Mesh(new T.SphereGeometry(11000,32,16),mat);m.renderOrder=-1;m.userData.sky=true;return m}
+
+/* ---- world ---- */
+let world=null;
+function disposeWorld(){if(!world)return;world.scene.traverse(o=&gt;{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=&gt;m.dispose())}})}
+function buildWorld(id,time){
+ disposeWorld();tex();
+ const M=MAPS[id],TM=TIMES[time];SEED=M.seed*7919;
+ const scene=new T.Scene();scene.background=C(TM.hor);scene.fog=new T.Fog(TM.fog,1400,7200);
+ scene.add(new T.HemisphereLight(TM.hemS,TM.hemG,TM.hemI));
+ const sun=new T.DirectionalLight(TM.sunC,TM.sunI);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ const sc=sun.shadow.camera;sc.left=-260;sc.right=260;sc.top=260;sc.bottom=-260;sc.near=10;sc.far=4000;sun.shadow.bias=-.0006;sun.shadow.normalBias=.6;
+ scene.add(sun,sun.target);
+ const sky=makeSky(TM);scene.add(sky);
+ world={id,time,map:M,TM,scene,sun,sky,sunDir:V(...TM.sun).normalize(),buildings:[],vehicles:[],trees:[],t:0};
+ const R=M.runway;if(R.h==null)R.h=Math.max(4,M.h(R.x,R.z));
+ const r1=SEG+1;
+ for(let j=0;j&lt;=SEG;j++)for(let i=0;i&lt;=SEG;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL;let h=M.h(x,z);
+  const dx=Math.max(0,Math.abs(x-R.x)-R.w/2-40),dz=Math.max(0,Math.abs(z-R.z)-R.len/2-80),t=smooth(0,300,Math.hypot(dx,dz));H[j*r1+i]=R.h*(1-t)+h*t}
+ const geo=new T.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
+ const pa=geo.attributes.position,cols=new Float32Array(pa.count*3),c=new T.Color();
+ for(let k=0;k&lt;pa.count;k++){const i=k%r1,j=Math.floor(k/r1),x=-HALF+i*CELL,z=-HALF+j*CELL,h=H[k];pa.setY(k,h);
+  let s=0;if(i&gt;0&amp;&amp;i&lt;SEG&amp;&amp;j&gt;0&amp;&amp;j&lt;SEG)s=Math.hypot(H[k+1]-H[k-1],H[k+r1]-H[k-r1])/(2*CELL);
+  if(Math.abs(x-R.x)&lt;R.w/2+30&amp;&amp;Math.abs(z-R.z)&lt;R.len/2+60)c.copy(COL.grass);else c.copy(M.col(x,z,h,s));
+  c.offsetHSL(0,0,(hsh(i*3,j*7)-.5)*.06);cols[k*3]=c.r;cols[k*3+1]=c.g;cols[k*3+2]=c.b}
+ geo.setAttribute(&#x27;color&#x27;,new T.BufferAttribute(cols,3));geo.computeVertexNormals();
+ const ter=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,map:TEX.detail}));ter.receiveShadow=true;scene.add(ter);
+ const wat=new T.Mesh(new T.PlaneGeometry(SIZE*3,SIZE*3),new T.MeshPhongMaterial({color:0x2a6fb8,specular:0xaaccee,shininess:120,transparent:true,opacity:.9}));wat.rotation.x=-Math.PI/2;wat.receiveShadow=true;scene.add(wat);
+ /* runway */
+ const rw=new T.Mesh(new T.PlaneGeometry(R.w,R.len),new T.MeshLambertMaterial({map:runwayTex(),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+ rw.rotation.x=-Math.PI/2;rw.position.set(R.x,R.h+.35,R.z);rw.receiveShadow=true;scene.add(rw);
+ for(let z=R.z-R.len/2;z&lt;=R.z+R.len/2;z+=60)for(const s of [-1,1]){const l=new T.Mesh(new T.SphereGeometry(.6,6,4),new T.MeshBasicMaterial({color:time===&#x27;sunset&#x27;?0xffe9a0:0xffffff}));l.position.set(R.x+s*(R.w/2+2),R.h+.8,z);l.userData.noShadow=true;scene.add(l)}
+ /* stuff */
+ BUILDERS[id](world,rng(M.seed));
+ if(world.buildings.length){scene.add(inst(new T.BoxGeometry(1,1,1).translate(0,.5,0),new T.MeshLambertMaterial({map:TEX.win}),world.buildings.map(b=&gt;[b.x,b.y0,b.z,b.w,b.h,b.d,b.c]),true));
+  const roofs=world.buildings.filter(b=&gt;b.roof);if(roofs.length){const rg=new T.CylinderGeometry(1,1,1,3).rotateX(-Math.PI/2);scene.add(inst(rg,lam(0x7a2a22),roofs.map(b=&gt;[b.x,b.y0+b.h+3,b.z,b.w*.62,7,b.d,null]),true))}}
+ const tr=world.trees;
+ if(world.treeKind===&#x27;pine&#x27;)scene.add(inst(new T.ConeGeometry(1,1,7).translate(0,.5,0),lam(0x2f6b35),tr.map(t=&gt;[t[0],groundAt(t[0],t[1])+3*t[2],t[1],6*t[2],17*t[2],6*t[2],null]),true));
+ else scene.add(inst(new T.IcosahedronGeometry(1,1),lam(0x3f8a3a),tr.map(t=&gt;[t[0],groundAt(t[0],t[1])+9*t[2],t[1],7*t[2],6.5*t[2],7*t[2],null]),true));
+ scene.add(inst(new T.CylinderGeometry(.35,.45,1,5).translate(0,.5,0),lam(0x6b4a2e),tr.map(t=&gt;[t[0],groundAt(t[0],t[1])-.5,t[1],2*t[2],5*t[2],2*t[2],null]),true));
+ /* soft clouds */
+ const rc=rng(5),cm=new T.SpriteMaterial({map:TEX.cloud,color:TM.cloud,transparent:true,opacity:.85,depthWrite:false,fog:true});
+ for(let k=0;k&lt;45;k++){const x=(rc()-.5)*8000,z=(rc()-.5)*8000,y=1300+rc()*700;for(let q=0;q&lt;7;q++){const s=new T.Sprite(cm);s.position.set(x+(rc()-.5)*260,y+(rc()-.5)*50,z+(rc()-.5)*200);const sz=160+rc()*200;s.scale.set(sz,sz*.6,1);scene.add(s)}}
+}
+
+/* ---- planes ---- */
+function flame(len,rad,inner){
+ const g=new T.Group();
+ const o=new T.Mesh(new T.ConeGeometry(rad,len,14,1,true).translate(0,-len/2,0).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:inner?0x9fd8ff:0xff7a2a,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
+ const i=new T.Mesh(new T.ConeGeometry(rad*.55,len*.6,12,1,true).translate(0,-len*.3,0).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xfff2c0,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
+ const s=new T.Sprite(new T.SpriteMaterial({map:TEX.glow,color:0xffb070,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));s.scale.setScalar(rad*5);
+ [o,i,s].forEach(m=&gt;m.userData.noShadow=true);g.add(o,i,s);g.userData.base=len;return g}
+function makePlane(P,cA,cB){
+ tex();
+ const g=new T.Group(),A=lam(cA??P.col),B=lam(cB??P.col2),D=lam(0x2b2f36),Gl=new T.MeshPhongMaterial({color:0x7fc4ff,shininess:120,specular:0xffffff,transparent:true,opacity:.85});
+ const L=P.len,S=P.span,r=L*(P.big?.045:P.kind===&#x27;liner&#x27;?.055:.075),props=[],flames=[],gearParts=[],discs=[];
+ const disc=(rad,x,y,z)=&gt;{const d=new T.Mesh(new T.CircleGeometry(rad,32),new T.MeshBasicMaterial({color:0xdde3ea,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));d.position.set(x,y,z);d.visible=false;d.userData.noShadow=true;g.add(d);discs.push(d)};
+ const fus=new T.Mesh(new T.CylinderGeometry(r*.5,r,L*.85,18),A);fus.rotation.x=Math.PI/2;g.add(fus);
+ const nose=new T.Mesh(new T.SphereGeometry(r,16,10,0,Math.PI*2,0,Math.PI/2),P.kind===&#x27;jet&#x27;||P.kind===&#x27;liner&#x27;||P.kind===&#x27;bizjet&#x27;?A:B);nose.rotation.x=-Math.PI/2;nose.scale.set(1,P.kind===&#x27;jet&#x27;?(P.big?4:2.4):1.3,1);nose.position.z=-L*.425;g.add(nose);
+ g.add(bx(.08,r*.2,L*.7,B,r*.97,0,0),bx(.08,r*.2,L*.7,B,-r*.97,0,0));
+ const can=new T.Mesh(new T.SphereGeometry(r*.75,16,10,0,Math.PI*2,0,Math.PI/2),Gl);const front=P.kind===&#x27;liner&#x27;||P.big;can.scale.set(1,.8,front?.8:2.2);can.position.set(0,r*.55,front?-L*.4:P.kind===&#x27;jet&#x27;?-L*.25:-L*.15);g.add(can);
+ const ch=L*(P.kind===&#x27;liner&#x27;?.16:.18);
+ const high=P.wing?P.wing===&#x27;high&#x27;:(P.kind===&#x27;high&#x27;||P.kind===&#x27;float&#x27;||P.kind===&#x27;boat&#x27;);
+ const wy=P.kind===&#x27;jet&#x27;?0:high?r*.95:P.kind===&#x27;liner&#x27;?-r*.3:-r*.6;
+ const nac=(x,y,z,len,rad)=&gt;{const e=new T.Mesh(new T.CylinderGeometry(rad,rad*1.08,len,14),lam(0xc9ced6));e.rotation.x=Math.PI/2;e.position.set(x,y,z);g.add(e)};
+ const wingProp=(x,y,rad)=&gt;{const z=-L*.08-ch*.62;const pr=bx(.25,rad*2,.3,D,x,y,z);g.add(pr);props.push(pr);disc(rad,x,y,z-.2);g.add(bx(r*.7,r*.7,ch*1.1,A,x,y,-L*.08-ch*.1));
+  const f=flame(L*.05,r*.15,false);f.position.set(x+r*.4,y-r*.2,-L*.08+ch*.35);g.add(f);flames.push(f)};
+ if(P.kind===&#x27;jet&#x27;){const sh=new T.Shape();sh.moveTo(0,-L*.22);sh.lineTo(S/2,L*.14);sh.lineTo(-S/2,L*.14);sh.closePath();const wg=new T.ExtrudeGeometry(sh,{depth:r*.2,bevelEnabled:false});wg.rotateX(Math.PI/2);g.add(new T.Mesh(wg,A));
+  g.add(bx(r*.2,L*.18,L*.14,B,0,r+L*.09,L*.36));
+  if(P.big){for(const x of [-.22,-.12,.12,.22]){g.add(bx(r*.7,r*.6,L*.16,D,x*S,-r*.55,L*.08));const f=flame(L*.14,r*.3,false);f.position.set(x*S,-r*.55,L*.16);g.add(f);flames.push(f)}}
+  else{g.add(bx(S*.42,r*.15,L*.09,A,0,0,L*.38));g.add(bx(r*.9,r*.9,L*.2,D,0,-r*.75,-L*.05));
+   const nz=new T.Mesh(new T.CylinderGeometry(r*.55,r*.45,L*.05,14),D);nz.rotation.x=Math.PI/2;nz.position.z=L*.445;g.add(nz);
+   const f=flame(L*.45,r*.5,false);f.position.z=L*.47;g.add(f);flames.push(f)}}
+ else{
+  g.add(bx(S,r*.22,ch,A,0,wy,-L*.08));
+  g.add(bx(S*.06,r*.24,ch*.7,B,S*.47,wy,-L*.08),bx(S*.06,r*.24,ch*.7,B,-S*.47,wy,-L*.08));
+  if(P.kind===&#x27;bizjet&#x27;){g.add(bx(r*.15,L*.17,L*.12,B,0,r+L*.08,L*.4));g.add(bx(S*.3,r*.15,L*.09,A,0,r+L*.165,L*.42))}
+  else{g.add(bx(S*.34,r*.15,L*.1,A,0,r*.2,L*.4));g.add(bx(r*.15,L*.13,L*.12,B,0,r+L*.06,L*.4))}
+  const multi=(P.kind===&#x27;twin&#x27;||P.kind===&#x27;float&#x27;||P.kind===&#x27;boat&#x27;)&amp;&amp;(P.nEng||2)&gt;=2&amp;&amp;!(P.kind===&#x27;float&#x27;&amp;&amp;!P.nEng);
+  if(P.kind===&#x27;liner&#x27;){for(const x of P.nEng===4?[-.32,-.18,.18,.32]:[-.18,.18]){nac(x*S,wy-r*.7,-L*.14,L*.12,r*.55);const f=flame(L*.12,r*.35,true);f.position.set(x*S,wy-r*.7,-L*.08);g.add(f);flames.push(f)}}
+  else if(P.kind===&#x27;bizjet&#x27;){for(const sx of [-1,1]){nac(sx*r*1.45,r*.35,L*.22,L*.15,r*.45);const f=flame(L*.12,r*.3,true);f.position.set(sx*r*1.45,r*.35,L*.3);g.add(f);flames.push(f)}}
+  else if(multi){for(const x of P.nEng===4?[-.3,-.16,.16,.3]:[-.17,.17])wingProp(x*S,wy,L*(P.nEng===4?.07:.1))}
+  else if(P.kind===&#x27;boat&#x27;){const z=-L*.08+ch*.75,y=wy+r*.85;g.add(bx(r*.25,r*.8,r*.5,D,0,wy+r*.4,z-r*.3));const pr=bx(.25,L*.24,.3,D,0,y,z);g.add(pr);props.push(pr);disc(L*.12,0,y,z+.2);
+   const f=flame(L*.05,r*.15,false);f.position.set(0,y,z);g.add(f);flames.push(f)}
+  else{const sp=new T.Mesh(new T.ConeGeometry(r*.35,r*.6,12),B);sp.rotation.x=-Math.PI/2;sp.position.z=-L*.5-r*.9;g.add(sp);const pr=bx(.25,L*.3,.35,D,0,0,-L*.5-r*.6);g.add(pr);props.push(pr);disc(L*.15,0,0,-L*.5-r*.6-.2);
+    for(const s of [-1,1]){const f=flame(L*.09,r*.16,false);f.position.set(s*r*.95,-r*.25,-L*.3);f.rotation.y=s*.5;g.add(f);flames.push(f)}}
+  if(P.kind===&#x27;boat&#x27;){g.add(bx(r*1.5,r*.9,L*.75,B,0,-r*.75,-L*.02));for(const s of [-1,1])g.add(bx(r*.4,r*.4,ch*.8,B,s*S*.44,wy-r*1.2,-L*.08))}
+  if(P.kind===&#x27;float&#x27;){for(const s of [-1,1]){g.add(bx(r*.8,r*.8,L*.78,lam(0xf2f2f2),s*S*.12,-P.gear+r*.4+r*.3,-L*.05));g.add(bx(.2,P.gear-r*.4,.2,D,s*S*.12,-P.gear/2,-L*.15))}}
+ }
+ /* wheels on every plane: normal gear, wheels in the floats (amphibian) and wheels under the flying-boat hull */
+ {const wr=P.kind===&#x27;float&#x27;?r*.3:r*.42,tire=new T.CylinderGeometry(wr,wr,wr*.75,16).rotateZ(Math.PI/2),hubG=new T.CylinderGeometry(wr*.45,wr*.45,wr*.8,10).rotateZ(Math.PI/2),Hm=lam(0xe8e8e8),Tm=lam(0x1c1c1c);
+  const nose=P.nose||[&#x27;liner&#x27;,&#x27;jet&#x27;,&#x27;boat&#x27;,&#x27;bizjet&#x27;].includes(P.kind)||(P.kind===&#x27;twin&#x27;&amp;&amp;P.id!==&#x27;dc3&#x27;);const mx=P.kind===&#x27;twin&#x27;?S*.17:P.kind===&#x27;jet&#x27;?Math.max(S*.09,r*1.3):S*.09;
+  const spots=P.kind===&#x27;float&#x27;?[[-S*.12,-L*.3],[S*.12,-L*.3],[-S*.12,L*.15],[S*.12,L*.15]]:P.kind===&#x27;boat&#x27;?[[-r*1.1,-L*.02],[r*1.1,-L*.02],[0,-L*.36]]:[[-mx,-L*.04],[mx,-L*.04],[0,nose?-L*.36:L*.36]];
+  for(const [x,z] of spots){const gg=new T.Group();const pairs=P.kind===&#x27;liner&#x27;?[-wr*.6,wr*.6]:[0];
+   for(const o of pairs){const w=new T.Mesh(tire,Tm);w.position.set(x+o,-P.gear+wr,z);const h=new T.Mesh(hubG,Hm);h.position.copy(w.position);gg.add(w,h)}
+   if(P.kind!==&#x27;float&#x27;)gg.add(bx(.18,P.gear-wr,.18,lam(0xb8bcc4),x,-P.gear/2+wr/2,z));
+   g.add(gg);gearParts.push(gg)}}
+ /* lights: red left wingtip, green right wingtip, red beacon that blinks when the engine is on */
+ const wl=P.kind===&#x27;jet&#x27;?[S/2,0,L*.14]:[S/2,wy,-L*.08];
+ for(const [sx,c] of [[-1,0xff3030],[1,0x30ff60]]){const l=new T.Mesh(new T.SphereGeometry(Math.max(.18,r*.12),8,6),new T.MeshBasicMaterial({color:c}));l.position.set(sx*wl[0],wl[1],wl[2]);l.userData.noShadow=true;g.add(l)}
+ const beacon=new T.Mesh(new T.SphereGeometry(Math.max(.22,r*.16),10,8),new T.MeshBasicMaterial({color:0x551010}));beacon.position.set(0,P.kind===&#x27;jet&#x27;?r+L*.18:r+L*.125,P.kind===&#x27;jet&#x27;?L*.38:L*.42);beacon.userData.noShadow=true;g.add(beacon);
+ const beaconGlow=new T.Sprite(new T.SpriteMaterial({map:TEX.glow,color:0xff3030,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));beaconGlow.scale.setScalar(Math.max(2.5,r*2.5));beaconGlow.position.copy(beacon.position);beaconGlow.visible=false;g.add(beaconGlow);
+ const shield=new T.Mesh(new T.SphereGeometry(P.size*.75,16,12),new T.MeshBasicMaterial({color:0x5ad0ff,transparent:true,opacity:.28,depthWrite:false}));shield.visible=false;shield.userData.noShadow=true;g.add(shield);
+ shadowAll(g);
+ g.userData={props,shield,flames,gearParts,discs,beacon,beaconGlow};return g;
+}
+
+/* ---- sound ---- */
+let AC=null,SND=null,soundOn=true;
+function initSound(){if(AC){AC.resume&amp;&amp;AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),o2=AC.createOscillator(),lp=AC.createBiquadFilter(),g=AC.createGain();o.type=&#x27;sawtooth&#x27;;o2.type=&#x27;square&#x27;;lp.type=&#x27;lowpass&#x27;;lp.frequency.value=500;g.gain.value=0;o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(AC.destination);o.start();o2.start();
+ const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i&lt;d.length;i++)d[i]=Math.random()*2-1;
+ const n=AC.createBufferSource();n.buffer=buf;n.loop=true;const bp=AC.createBiquadFilter();bp.type=&#x27;bandpass&#x27;;bp.frequency.value=900;bp.Q.value=.6;const wg=AC.createGain();wg.gain.value=0;n.connect(bp);bp.connect(wg);wg.connect(AC.destination);n.start();
+ SND={o,o2,lp,g,wg,bp,buf}}catch(e){AC=null}}
+function soundTick(){if(!SND)return;const t=AC.currentTime,on=soundOn&amp;&amp;(state===&#x27;fly&#x27;||state===&#x27;count&#x27;)&amp;&amp;me;const jet=P.kind===&#x27;jet&#x27;||P.kind===&#x27;liner&#x27;;
+ const th=on?me.thr:0,sp=on?me.vel.length():0;
+ SND.o.frequency.setTargetAtTime(jet?70+th*110:38+th*75,t,.1);SND.o2.frequency.setTargetAtTime((jet?70+th*110:38+th*75)*.5,t,.1);
+ SND.lp.frequency.setTargetAtTime(jet?900+th*1800:350+th*500,t,.1);
+ SND.g.gain.setTargetAtTime(on?(jet?.03:.05)+th*.06:0,t,.15);
+ SND.bp.frequency.setTargetAtTime(500+sp*6,t,.2);SND.wg.gain.setTargetAtTime(on?Math.min(.12,sp/P.max*.08+(jet?th*.08:0)):0,t,.2)}
+function boom(){if(!SND||!soundOn)return;const s=AC.createBufferSource();s.buffer=SND.buf;const f=AC.createBiquadFilter();f.type=&#x27;lowpass&#x27;;f.frequency.value=500;const g=AC.createGain();g.gain.setValueAtTime(.7,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+1.6);s.connect(f);f.connect(g);g.connect(AC.destination);s.start();s.stop(AC.currentTime+1.7)}
+
+/* ---- state &amp; input ---- */
+let P=PLANES[1],state=&#x27;menu&#x27;,camMode=0,me=null,race=null,msgT=0,crashT=0,crashPos=V(),camOff=V(0,10,30),camUp=V(0,1,0),hudT=0,paused=false;
+const KEYS={};
+const key=(...c)=&gt;c.some(k=&gt;KEYS[k]);
+function pad(){try{const p=navigator.getGamepads&amp;&amp;navigator.getGamepads()[0];return p&amp;&amp;p.connected?p:null}catch(e){return null}}
+const dz=v=&gt;Math.abs(v)&lt;.15?0:v;
+function input(){const gp=pad();
+ let p=(key(&#x27;KeyS&#x27;,&#x27;ArrowDown&#x27;)?1:0)-(key(&#x27;KeyW&#x27;,&#x27;ArrowUp&#x27;)?1:0),r=(key(&#x27;KeyA&#x27;,&#x27;ArrowLeft&#x27;)?1:0)-(key(&#x27;KeyD&#x27;,&#x27;ArrowRight&#x27;)?1:0),y=(key(&#x27;KeyQ&#x27;)?1:0)-(key(&#x27;KeyE&#x27;)?1:0),br=key(&#x27;KeyB&#x27;);
+ if(gp){p+=dz(gp.axes[1]||0);r-=dz(gp.axes[0]||0);y-=dz(gp.axes[2]||0);if(gp.buttons[1]&amp;&amp;gp.buttons[1].pressed)br=true}
+ return{p:clamp(p,-1,1),r:clamp(r,-1,1),y:clamp(y,-1,1),br}}
+addEventListener(&#x27;keydown&#x27;,e=&gt;{KEYS[e.code]=true;
+ const playing=state===&#x27;fly&#x27;||state===&#x27;count&#x27;||state===&#x27;crash&#x27;;
+ if(playing){if([&#x27;Space&#x27;,&#x27;ArrowUp&#x27;,&#x27;ArrowDown&#x27;,&#x27;ArrowLeft&#x27;,&#x27;ArrowRight&#x27;].includes(e.code)||(e.ctrlKey&amp;&amp;/Key[SDABFGQERP]/.test(e.code)))e.preventDefault()}
+ if(e.repeat)return;
+ if(state===&#x27;menu&#x27;)return;
+ if(e.code===&#x27;Escape&#x27;)return openMenu();
+ if(e.code===&#x27;KeyC&#x27;)camMode=(camMode+1)%3;
+ if(e.code===&#x27;KeyM&#x27;){soundOn=!soundOn;msg(soundOn?&#x27;Sound on&#x27;:&#x27;Sound off&#x27;,1)}
+ if(e.code===&#x27;KeyR&#x27;&amp;&amp;state!==&#x27;finish&#x27;)return startGame();
+ if(e.code===&#x27;KeyP&#x27;&amp;&amp;(state===&#x27;fly&#x27;||state===&#x27;count&#x27;)){paused=!paused;msg(paused?&#x27;Paused. Press P to keep flying.&#x27;:&#x27;&#x27;,paused?99:0)}
+ if(state!==&#x27;fly&#x27;)return;
+ if(e.code===&#x27;KeyF&#x27;){me.flaps=(me.flaps+1)%3;msg(FLAP[me.flaps].n,1)}
+ if(e.code===&#x27;KeyG&#x27;){if(!P.retract)msg(&quot;This plane&#x27;s wheels don&#x27;t go up&quot;,1.4);else if(me.onG)msg(&quot;Can&#x27;t raise the gear on the ground!&quot;,1.4);else{me.gear=!me.gear;msg(me.gear?&#x27;Gear down&#x27;:&#x27;Gear up&#x27;,1)}}
+ if(e.code===&#x27;Space&#x27;&amp;&amp;race)useItem();});
+addEventListener(&#x27;keyup&#x27;,e=&gt;{KEYS[e.code]=false});
+addEventListener(&#x27;blur&#x27;,()=&gt;{for(const k in KEYS)KEYS[k]=false});
+function msg(t,s=2){$(&#x27;msg&#x27;).textContent=t;msgT=s}
+
+function openMenu(){state=&#x27;menu&#x27;;paused=false;$(&#x27;menu&#x27;).hidden=false;$(&#x27;hud&#x27;).hidden=true;$(&#x27;crash&#x27;).hidden=true;$(&#x27;finish&#x27;).hidden=true;$(&#x27;msg&#x27;).textContent=&#x27;&#x27;;drawMenu()}
+function startGame(){
+ P=PLANES.find(p=&gt;p.id===sel.plane&amp;&amp;usable(p))||PLANES[2];
+ initSound();paused=false;
+ $(&#x27;loadMsg&#x27;).textContent=&#x27;Rolling the aircraft out…&#x27;;
+ setTimeout(()=&gt;{
+  if(!world||world.id!==sel.map||world.time!==sel.time)buildWorld(sel.map,sel.time);
+  else world.scene.children.filter(o=&gt;o.userData.temp).forEach(o=&gt;world.scene.remove(o));
+  parts.length=0;trail.length=0;
+  me={obj:makePlane(P),pos:V(),vel:V(),quat:new T.Quaternion(),omega:V(),thr:0,flaps:0,gear:true,onG:false,water:false,hdg:0,pitchG:0,boostT:0,shieldT:0,spinT:0,item:null,puffT:0};
+  me.obj.userData.temp=true;world.scene.add(me.obj);stat(&#x27;flights&#x27;);
+  race=null;
+  if(sel.mode===&#x27;race&#x27;)setupRace();else spawnFree(sel.start);
+  $(&#x27;menu&#x27;).hidden=true;$(&#x27;hud&#x27;).hidden=false;$(&#x27;crash&#x27;).hidden=true;$(&#x27;finish&#x27;).hidden=true;$(&#x27;raceBox&#x27;).hidden=!race;$(&#x27;loadMsg&#x27;).textContent=&#x27;&#x27;;
+  camOff.set(0,P.size*.4+3,P.size*1.5+8);snapCam();
+  if(!race){state=&#x27;fly&#x27;;msg(sel.start===&#x27;runway&#x27;?`Full thrust, then lift the nose at ${Math.round(P.stall*1.1*2.237)} mph`:&#x27;You are flying! Have fun!&#x27;,3.5)}
+ },30);
+}
+$(&#x27;go&#x27;).addEventListener(&#x27;click&#x27;,startGame);
+$(&#x27;again&#x27;).addEventListener(&#x27;click&#x27;,startGame);$(&#x27;raceAgain&#x27;).addEventListener(&#x27;click&#x27;,startGame);
+$(&#x27;toMenu1&#x27;).addEventListener(&#x27;click&#x27;,openMenu);$(&#x27;toMenu2&#x27;).addEventListener(&#x27;click&#x27;,openMenu);
+
+function spawnFree(start){
+ const R=world.map.runway;me.obj.visible=true;me.hdg=0;me.pitchG=0;me.omega.set(0,0,0);me.quat.setFromEuler(new T.Euler(0,0,0,&#x27;YXZ&#x27;));
+ if(start===&#x27;runway&#x27;){me.pos.set(R.x,R.h+.4+P.gear,R.z+R.len/2-30);me.onG=true;me.vel.set(0,0,0);me.thr=0;me.gear=true}
+ else{const sp=Math.max(P.stall*1.7,P.max*.6);me.pos.set(R.x,R.h+350,R.z+R.len/2+600);me.onG=false;me.vel.set(0,0,-sp);me.thr=.65;me.gear=!P.retract}
+}
+
+/* ================= COINS ================= */
+function award(n,why){const u=ACC&amp;&amp;ACC.user();
+ if(!u){if(!me.guestTold){me.guestTold=true;setTimeout(()=&gt;{if(state===&#x27;fly&#x27;)msg(&#x27;Log in with a StarSims account to earn coins!&#x27;,2.5)},1800)}return}
+ ACC.update(x=&gt;{x.coins=(x.coins||0)+n});me.earned=(me.earned||0)+n;
+ const e=$(&#x27;coinPop&#x27;);e.textContent=`+${n} coins${why?&#x27; · &#x27;+why:&#x27;&#x27;}`;e.classList.remove(&#x27;pop&#x27;);void e.offsetWidth;e.classList.add(&#x27;pop&#x27;)}
+function stat(k){const u=ACC&amp;&amp;ACC.user();if(u)ACC.update(x=&gt;{x.stats=x.stats||{};x.stats[k]=(x.stats[k]||0)+1})}
+
+/* ================= FLIGHT PHYSICS ================= */
+const fwd=q=&gt;V(0,0,-1).applyQuaternion(q);
+function aero(){
+ const q=me.quat,f=fwd(q),up=V(0,1,0).applyQuaternion(q),right=V(1,0,0).applyQuaternion(q);
+ const v=me.vel,Vs=v.length();
+ const vl=v.clone().applyQuaternion(tq2.copy(q).invert());
+ const fs=Math.max(-vl.z,.5);
+ const alpha=Vs&gt;2?Math.atan2(-vl.y,fs):0,beta=Vs&gt;2?Math.atan2(vl.x,fs):0;
+ const fl=FLAP[me.flaps];
+ let CL=alpha&lt;=AS?(alpha+A0)/(AS+A0):Math.max(.3,1-(alpha-AS)*2.5);CL=Math.max(CL,-.7)+fl.cl;
+ const lift=G*(Vs/P.stall)**2*CL;
+ const vhat=Vs&gt;.1?v.clone().divideScalar(Vs):f.clone();
+ const ld=up.clone().addScaledVector(vhat,-up.dot(vhat));if(ld.lengthSq()&gt;1e-6)ld.normalize();
+ const k=P.thrust/(P.max*P.max);
+ const drag=k*Vs*Vs*(1+fl.cd+(me.gear&amp;&amp;P.retract?.2:0))+Math.abs(lift)*(.03+.07*CL*CL);
+ const thrust=me.thr*P.thrust*(me.boostT&gt;0?1.9:1)*(me.pos.y&gt;3000?.4:1);
+ return{f,up,right,vl,alpha,beta,lift,ld,drag,thrust,vhat,Vs,CL}
+}
+function stepAir(dt){
+ const q=me.quat,A=aero(),inp=input();
+ const acc=A.f.clone().multiplyScalar(A.thrust).addScaledVector(A.ld,A.lift).addScaledVector(A.vhat,-A.drag);
+ acc.y-=G;
+ acc.addScaledVector(A.right,-A.vl.x*1.2*Math.min(1,A.Vs/P.stall));
+ if(inp.br)acc.addScaledVector(A.vhat,-Math.min(A.Vs,3));
+ me.vel.addScaledVector(acc,dt);
+ /* rotation: rates from controls plus natural stability (no auto-level: the bank stays where you put it) */
+ const eff=clamp(A.Vs/(P.stall*1.1),.12,1),ag=P.agi;
+ /* trim: the plane gently seeks level flight when you let go of the stick (bank angle stays as you set it) */
+ const clReq=(G-me.vel.y*.45)/(G*Math.max((A.Vs/P.stall)**2,.2))/clamp(A.up.y,.5,1);
+ const trimA=clamp(clReq*(AS+A0)-A0-FLAP[me.flaps].cl*(AS+A0),-.12,AS*.8);
+ let tp=inp.p*1.1*ag*eff,tr=inp.r*2.3*ag*eff,ty=inp.y*.45*ag*eff;
+ tp+=-(A.alpha-trimA)*(inp.p?.5:2.2)*Math.min(1,A.Vs/P.stall+.3);
+ tp+=acc.dot(A.ld)/Math.max(A.Vs,5);
+ if(A.alpha&gt;AS)tp-=.6;
+ ty+=-A.beta*2.5*eff;
+ if(me.spinT&gt;0){tr=Math.PI*2/1.2;me.spinT-=dt}
+ const k=Math.min(1,dt*5);me.omega.x+=(tp-me.omega.x)*k;me.omega.y+=(ty-me.omega.y)*k;me.omega.z+=(tr-me.omega.z)*(me.spinT&gt;0?1:k);
+ rotLocal(q,AX,me.omega.x*dt);rotLocal(q,AY,me.omega.y*dt);rotLocal(q,AZ,me.omega.z*dt);
+ const f=fwd(q);
+ if(Math.abs(me.pos.x)&gt;LIM||Math.abs(me.pos.z)&gt;LIM){const tc=V(-me.pos.x,0,-me.pos.z).normalize(),fh=V(f.x,0,f.z).normalize();const a=(fh.z*tc.x-fh.x*tc.z&gt;=0?1:-1)*.8*dt;rotWorld(q,AY,a);me.vel.applyAxisAngle(AY,a);me.edge=true}else me.edge=false;
+ q.normalize();
+ me.pos.addScaledVector(me.vel,dt);
+ checkHits();if(state!==&#x27;fly&#x27;)return;
+ const gh=groundAt(me.pos.x,me.pos.z),onW=gh&lt;0,surf=onW?0:gh;
+ const base=me.gear||!P.retract?P.gear:P.gear*.45;
+ if(me.pos.y-base&lt;=surf){
+  const ff=fwd(q),up=V(0,1,0).applyQuaternion(q),right=V(1,0,0).applyQuaternion(q);
+  const vs=me.vel.y,pitch=Math.asin(clamp(ff.y,-1,1)),bank=Math.atan2(right.y,up.y),hs=Math.hypot(me.vel.x,me.vel.z),what=onW?&#x27;water&#x27;:&#x27;ground&#x27;;let why=null;
+  if(onW&amp;&amp;!P.water)why=&quot;This plane can&#x27;t land on water! Only planes with floats, like the Beaver or the CL-415, can.&quot;;
+  else if(!onW&amp;&amp;slopeAt(me.pos.x,me.pos.z)&gt;.35)why=world.id===&#x27;mountains&#x27;?&#x27;You flew into the side of a mountain!&#x27;:&#x27;You flew into a hill!&#x27;;
+  else if(Math.abs(bank)&gt;.4)why=`Your wing hit the ${what}. Keep your wings level when you land!`;
+  else if(pitch&lt;-.12)why=`Your nose hit the ${what} first. Lift the nose a little before you touch down!`;
+  else if(vs&lt;-5.5)why=`You came down too hard (${Math.round(-vs*196.85)} ft per minute). Land slower and more gently!`;
+  else if(!onW&amp;&amp;P.retract&amp;&amp;!me.gear)why=&#x27;You landed with the landing gear up! Press G to lower the wheels before you land.&#x27;;
+  else if(hs&gt;P.stall*2.4)why=&#x27;You were going way too fast to land. Slow down first!&#x27;;
+  if(why)return crash(why);
+  me.onG=true;me.water=onW;me.hdg=Math.atan2(-ff.x,-ff.z);me.pitchG=clamp(pitch,0,.26);me.omega.set(0,0,0);
+  const fh=V(-Math.sin(me.hdg),0,-Math.cos(me.hdg));me.vel.copy(fh).multiplyScalar(Math.max(0,me.vel.dot(fh)));
+  me.pos.y=surf+P.gear+(onW?0:.4);me.quat.setFromEuler(new T.Euler(me.pitchG,me.hdg,0,&#x27;YXZ&#x27;));
+  msg(onW?&#x27;Splash! Nice water landing!&#x27;:vs&gt;-2?&#x27;Butter! Super smooth landing!&#x27;:&#x27;Nice landing!&#x27;);
+  award(onW?40:vs&gt;-2?40:25,onW?&#x27;Water landing&#x27;:vs&gt;-2?&#x27;Butter landing&#x27;:&#x27;Landing&#x27;);stat(&#x27;landings&#x27;);
+ }
+}
+function stepGround(dt){
+ const inp=input(),fh=V(-Math.sin(me.hdg),0,-Math.cos(me.hdg));
+ let gs=Math.max(0,me.vel.dot(fh));
+ me.quat.setFromEuler(new T.Euler(me.pitchG,me.hdg,0,&#x27;YXZ&#x27;));
+ const A=aero();
+ let along=A.thrust*Math.cos(me.pitchG)-A.drag-(me.water?1.2:.25);
+ if(inp.br)along-=me.water?2.5:7;
+ gs=Math.max(0,gs+along*dt);if(gs&lt;.2&amp;&amp;me.thr&lt;.02)gs=0;
+ const st=(inp.r*.45+inp.y*.6)*clamp(1-gs/(P.stall*2.2),.2,1)*Math.min(1,gs/2+.25);
+ me.hdg+=st*dt;
+ const Vr=P.stall*1.1;
+ if(inp.p&gt;0&amp;&amp;gs&gt;Vr*.9)me.pitchG=Math.min(.26,me.pitchG+.35*inp.p*dt);else me.pitchG=Math.max(0,me.pitchG-.4*dt);
+ let vy=Math.max(0,me.vel.y+(A.lift*Math.cos(me.pitchG)-G)*dt);
+ const nf=V(-Math.sin(me.hdg),0,-Math.cos(me.hdg));
+ me.vel.copy(nf).multiplyScalar(gs);me.vel.y=vy;
+ me.pos.x+=me.vel.x*dt;me.pos.z+=me.vel.z*dt;me.pos.y+=vy*dt;
+ const gh=groundAt(me.pos.x,me.pos.z);
+ if(!me.water&amp;&amp;gh&lt;0){if(P.water){me.water=true;msg(&#x27;Splash! Floating on the water.&#x27;)}else return crash(&#x27;Your plane rolled into the water and sank!&#x27;)}
+ if(me.water&amp;&amp;gh&gt;.5)me.water=false;
+ const surf=(me.water?0:gh+.4)+P.gear;
+ me.quat.setFromEuler(new T.Euler(me.pitchG,me.hdg,0,&#x27;YXZ&#x27;));
+ if(me.pos.y&gt;surf+.35&amp;&amp;vy&gt;0){me.onG=false;me.water=false;me.omega.set(0,0,0);msg(&#x27;Lift off!&#x27;,1.5);award(10,&#x27;Takeoff&#x27;);return}
+ if(me.pos.y&lt;=surf){me.pos.y=surf;me.vel.y=0}
+ const ahead=groundAt(me.pos.x+nf.x*10,me.pos.z+nf.z*10);
+ if(!me.water&amp;&amp;gs&gt;3&amp;&amp;ahead-gh&gt;4)return crash(&#x27;You drove into a hill!&#x27;);
+ checkHits();
+}
+function checkHits(){
+ const p=me.pos,m=P.span*.35;
+ for(const b of world.buildings){if(p.y&lt;b.y0+b.h+1&amp;&amp;Math.abs(p.x-b.x)&lt;b.w/2+m&amp;&amp;Math.abs(p.z-b.z)&lt;b.d/2+m)return crash(b.h&gt;30?&#x27;You crashed into a building!&#x27;:&#x27;You crashed into a house!&#x27;)}
+ if(p.y-groundAt(p.x,p.z)&lt;20)for(const v of world.vehicles)for(const o of v.parts){if(Math.abs(p.y-o.position.y-2)&lt;6&amp;&amp;Math.hypot(p.x-o.position.x,p.z-o.position.z)&lt;(v.type===&#x27;train&#x27;?9:5)+m)return crash(v.type===&#x27;train&#x27;?&#x27;You hit the train!&#x27;:&#x27;You hit a car!&#x27;)}
+}
+
+/* ---- flames &amp; smoke ---- */
+const trail=[];let puffMat=null;
+/* engine running = spinning propeller disc, blinking red beacon, exhaust flames */
+function engineFx(obj,thr,dt){const u=obj.userData,on=thr&gt;.02;u.rpm=(u.rpm||0)+((on?8+thr*40:0)-(u.rpm||0))*Math.min(1,dt*1.5);
+ u.props.forEach(q=&gt;q.rotation.z+=u.rpm*dt);
+ u.discs.forEach(d=&gt;{d.visible=u.rpm&gt;6;d.material.opacity=clamp((u.rpm-6)/40,0,.35)});
+ u.props.forEach(q=&gt;q.visible=u.rpm&lt;26);
+ u.bt=((u.bt||0)+dt)%1;u.beacon.material.color.set(on&amp;&amp;u.bt&lt;.12?0xff2020:0x551010);u.beaconGlow.visible=on&amp;&amp;u.bt&lt;.12}
+function updateFlames(obj,thr,boost,dt){
+ const jet=P.kind===&#x27;jet&#x27;,ab=jet&amp;&amp;thr&gt;.8;
+ obj.userData.flames.forEach(f=&gt;{const flick=.85+Math.random()*.3;let s=P.kind===&#x27;jet&#x27;?(ab?1+(thr-.8)*3:.15+thr*.7):P.kind===&#x27;liner&#x27;?.3+thr*.7:.2+thr*.9;
+  if(thr&lt;.02)s=0;if(boost)s*=1.8;f.visible=s&gt;.05;f.scale.set(1,1,s*flick);f.children[0].material.color.set(ab||boost?0xff8a30:(P.kind===&#x27;liner&#x27;?0x9fd8ff:0xff7a2a));f.children[2].material.opacity=Math.min(1,s);})}
+function puff(pos,big){if(!puffMat)puffMat=new T.SpriteMaterial({map:TEX.cloud,color:0xdddddd,transparent:true,depthWrite:false});
+ const s=new T.Sprite(puffMat.clone());s.position.copy(pos);s.userData.temp=true;s.userData.noShadow=true;world.scene.add(s);trail.push({s,life:1.6,max:1.6,s0:(big?3:1.5)+P.size*.08})}
+function stepTrail(dt){for(let i=trail.length-1;i&gt;=0;i--){const t=trail[i];t.life-=dt;const k=t.life/t.max;t.s.scale.setScalar(t.s0*(1+(1-k)*3));t.s.material.opacity=.45*k;if(t.life&lt;=0){world.scene.remove(t.s);t.s.material.dispose();trail.splice(i,1)}}}
+
+/* ---- crash &amp; explosion ---- */
+const parts=[],sphereG=new T.SphereGeometry(1,8,6);
+function explode(p,scale){const s=scale||1;const cols=[0xffe066,0xff9a2e,0xff5a1f,0xd93a1a,0x555555,0x333333];
+ for(let i=0;i&lt;46;i++){const c=cols[i%cols.length],smoke=c===0x555555||c===0x333333;const m=new T.Mesh(sphereG,new T.MeshBasicMaterial({color:c,transparent:true,depthWrite:false}));m.userData.temp=true;m.position.copy(p);
+  const d=V(Math.random()-.5,Math.random()*.9-.1,Math.random()-.5).normalize().multiplyScalar((8+Math.random()*28)*s);
+  const life=smoke?2.2+Math.random():.9+Math.random()*.7;parts.push({m,v:d,life,max:life,s0:(1.5+Math.random()*2.5)*s,smoke});world.scene.add(m)}
+ const fb=new T.Mesh(sphereG,new T.MeshBasicMaterial({color:0xffb347,transparent:true,depthWrite:false}));fb.userData.temp=true;fb.position.copy(p);world.scene.add(fb);parts.push({m:fb,v:V(),life:.8,max:.8,s0:6*s,ball:true})}
+function stepParts(dt){for(let i=parts.length-1;i&gt;=0;i--){const q=parts[i];q.life-=dt;const t=Math.max(0,q.life/q.max);
+ if(q.ball)q.m.scale.setScalar(q.s0*(1+(1-t)*2.5));else{q.m.position.addScaledVector(q.v,dt);q.v.multiplyScalar(1-1.6*dt);if(q.smoke)q.v.y+=4*dt;else q.v.y-=6*dt;q.m.scale.setScalar(q.s0*(1+(1-t)*(q.smoke?3:1.5)))}
+ q.m.material.opacity=t;if(q.life&lt;=0){world.scene.remove(q.m);q.m.material.dispose();parts.splice(i,1)}}}
+function crash(why){
+ if(state!==&#x27;fly&#x27;)return;state=&#x27;crash&#x27;;crashT=0;crashPos.copy(me.pos);me.obj.visible=false;me.vel.set(0,0,0);me.why=why;
+ explode(me.pos,Math.max(1,P.size/12));boom();
+ if(race)msg(&#x27;CRASH! &#x27;+why,2.6);
+}
+
+/* ================= RACE ================= */
+const BOTS=[{name:&#x27;Bolt&#x27;,c:0xe23b3b},{name:&#x27;Skye&#x27;,c:0x37b36b},{name:&#x27;Rocket&#x27;,c:0x9b5de5},{name:&#x27;Maple&#x27;,c:0xff8a3d}];
+const ITEMS=[&#x27;Boost&#x27;,&#x27;Shield&#x27;,&#x27;Zap&#x27;];
+function setupRace(){
+ const N=10,r=rng(world.map.seed+7),pts=world.map.course();
+ const RR=Math.max(24,P.span*1.9);
+ const v3=pts.map(([x,z])=&gt;{let top=0;for(let k=0;k&lt;16;k++){const a=k/16*Math.PI*2,d=k&lt;8?120:280;top=Math.max(top,groundAt(x+Math.cos(a)*d,z+Math.sin(a)*d))}
+  for(const b of world.buildings)if(Math.abs(b.x-x)&lt;220&amp;&amp;Math.abs(b.z-z)&lt;220)top=Math.max(top,b.y0+b.h);
+  return V(x,Math.max(top,0)+70+r()*50,z)});
+ const curve=new T.CatmullRomCurve3(v3,true,&#x27;centripetal&#x27;);curve.arcLengthDivisions=1000;
+ const lens=curve.getLengths(1000),L=lens[1000],ringD=[];for(let i=0;i&lt;N;i++)ringD.push(lens[i*100]);ringD.push(L);
+ const add=o=&gt;{o.userData.temp=true;world.scene.add(o);return o};
+ const rings=v3.map((p,i)=&gt;{const m=add(new T.Mesh(new T.TorusGeometry(RR,RR*.09,10,48),new T.MeshLambertMaterial({color:0xffffff,emissive:0x333333})));m.position.copy(p);m.lookAt(p.clone().add(curve.getTangentAt(ringD[i]/L)));return m});
+ const side=u=&gt;{const t=curve.getTangentAt(u);return V(-t.z,0,t.x).normalize()};
+ const boxes=[],mines=[];
+ for(let i=0;i&lt;N;i++){const d=(ringD[i]+ringD[i+1])/2,u=d/L,p=curve.getPointAt(u),sd=side(u);
+  for(const o of [-.55,0,.55]){const m=add(new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshLambertMaterial({map:TEX.q,emissive:0x332200})));m.scale.setScalar(RR*.28);m.position.copy(p).addScaledVector(sd,o*RR);boxes.push({m,t:0})}
+  for(const fr of [.27,.75]){const u2=(ringD[i]+(ringD[i+1]-ringD[i])*fr)/L,p2=curve.getPointAt(u2),sd2=side(u2);const m=add(new T.Mesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({color:0xd8322a,emissive:0x440000,flatShading:true})));
+   m.scale.setScalar(RR*.2);m.position.copy(p2).addScaledVector(sd2,(r()-.5)*RR*1.1);m.position.y+=(r()-.5)*RR*.6;m.userData.base=m.position.y;mines.push({m,t:0})}}
+ const arrow=add(new T.Mesh(new T.ConeGeometry(.5,1.6,10).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xffc83d,depthTest:false})));arrow.renderOrder=10;arrow.userData.noShadow=true;
+ const bots=BOTS.map((b,i)=&gt;{const o=add(makePlane(P,b.c,0xffffff));if(P.retract)o.userData.gearParts.forEach(g=&gt;g.visible=false);return{name:b.name,o,d:-90-i*25,skill:[.95,.98,1.0,1.03][i],boostT:0,slowT:0,ph:i*1.7,lat:[-.6,.6,-.3,.3][i],half:-1,done:false}});
+ race={N,curve,L,ringD,rings,boxes,mines,arrow,bots,RR,passed:0,order:[],laps:3};
+ const u0=(L-110)/L,p0=curve.getPointAt(u0),t0=curve.getTangentAt(u0);
+ me.pos.copy(p0);const d=new T.Object3D();d.position.copy(p0);d.lookAt(p0.clone().sub(t0));me.quat.copy(d.quaternion);
+ me.vel.copy(t0).multiplyScalar(P.max*.7);me.thr=.8;me.onG=false;me.gear=!P.retract;
+ bots.forEach(b=&gt;placeBot(b,0));
+ state=&#x27;count&#x27;;race.count=3.5;
+}
+function botProg(d){const{N,L,ringD}=race;const lap=Math.floor(d/L),r=d-lap*L;let i=0;while(i&lt;N-1&amp;&amp;ringD[i+1]&lt;=r)i++;return lap*N+i+(r-ringD[i])/(ringD[i+1]-ringD[i])}
+function playerProg(){const{N,rings}=race;const nx=race.passed%N,prev=(nx-1+N)%N;const seg=rings[nx].position.distanceTo(rings[prev].position)||1;return race.passed-1+clamp(1-me.pos.distanceTo(rings[nx].position)/seg,0,1)}
+function placeBot(b,dt){const{curve,L,RR}=race;const u=((b.d%L)+L)%L/L,p=curve.getPointAt(u),t=curve.getTangentAt(u),t2=curve.getTangentAt((u+.01)%1);
+ const sd=V(-t.z,0,t.x).normalize();b.o.position.copy(p).addScaledVector(sd,(b.lat+Math.sin(world.t*.6+b.ph)*.25)*RR);b.o.position.y+=Math.sin(world.t*.9+b.ph)*RR*.2;
+ b.o.lookAt(b.o.position.clone().sub(t));b.o.rotateZ(clamp((t.z*t2.x-t.x*t2.z)*12,-.9,.9));
+ engineFx(b.o,.85,dt);updateFlames(b.o,.85,b.boostT&gt;0,dt);b.o.visible=b.slowT&gt;0?Math.floor(world.t*12)%2===0:true}
+function stepRace(dt){
+ const R=race,pp=playerProg();
+ for(const b of R.bots){
+  if(state!==&#x27;count&#x27;){
+   const bp=botProg(b.d);let sp=P.max*.8*b.skill;sp*=clamp(1-(bp-pp)*.035,.8,1.15);
+   if(b.boostT&gt;0){b.boostT-=dt;sp*=1.35}if(b.slowT&gt;0){b.slowT-=dt;sp*=.45}
+   b.d+=sp*dt;
+   const h=Math.floor(bp+.5);if(h!==b.half){b.half=h;if(Math.random()&lt;.3)b.boostT=2.5}
+   if(!b.done&amp;&amp;botProg(b.d)&gt;=R.laps*R.N){b.done=true;R.order.push(b.name)}
+  }
+  placeBot(b,dt)}
+ R.rings.forEach((m,i)=&gt;{const next=i===R.passed%R.N;m.material.color.set(next?0xffc83d:0xffffff);m.material.emissive.set(next?0x664400:0x222222);m.material.transparent=!next;m.material.opacity=next?1:.45});
+ for(const x of R.boxes){x.m.rotation.y+=dt*1.5;x.m.rotation.x+=dt*.7;if(x.t&gt;0){x.t-=dt;x.m.visible=x.t&lt;=0}}
+ for(const x of R.mines){x.m.rotation.y+=dt;x.m.position.y=x.m.userData.base+Math.sin(world.t*2+x.m.userData.base)*2;if(x.t&gt;0){x.t-=dt;x.m.visible=x.t&lt;=0}}
+ if(state===&#x27;fly&#x27;){
+  const nx=R.rings[R.passed%R.N];
+  if(me.pos.distanceTo(nx.position)&lt;R.RR){R.passed++;if(R.passed&gt;1)award(5,&#x27;Ring&#x27;);
+   if(R.passed===R.laps*R.N+1)return finishRace();
+   if(R.passed&gt;1&amp;&amp;(R.passed-1)%R.N===0){msg(`Lap ${Math.floor((R.passed-1)/R.N)+1}!`,1.6);award(20,&#x27;Lap&#x27;)}}
+  for(const x of R.boxes)if(x.t&lt;=0&amp;&amp;me.pos.distanceTo(x.m.position)&lt;R.RR*.5){x.t=5;x.m.visible=false;if(!me.item){me.item=ITEMS[Math.floor(Math.random()*3)];msg(`You got: ${me.item}! Press Space`,1.6)}}
+  for(const x of R.mines)if(x.t&lt;=0&amp;&amp;me.pos.distanceTo(x.m.position)&lt;R.RR*.42){x.t=6;x.m.visible=false;explode(x.m.position.clone(),.6);
+   if(me.shieldT&gt;0){me.shieldT=0;msg(&#x27;Your shield blocked the mine!&#x27;,1.5)}else{me.spinT=1.2;me.vel.multiplyScalar(.6);msg(&#x27;Ouch! You hit a mine!&#x27;,1.5)}}
+  const a=R.arrow,f=fwd(camera.quaternion);a.visible=true;a.position.copy(camera.position).addScaledVector(f,9).addScaledVector(V(0,1,0).applyQuaternion(camera.quaternion),2.6);a.lookAt(R.rings[R.passed%R.N].position);
+ }else R.arrow.visible=false;
+}
+function useItem(){if(!me.item)return;const it=me.item;me.item=null;
+ if(it===&#x27;Boost&#x27;){me.boostT=3;me.vel.addScaledVector(fwd(me.quat),P.max*.25);msg(&#x27;BOOST!&#x27;,1.2)}
+ else if(it===&#x27;Shield&#x27;){me.shieldT=8;msg(&#x27;Shield on!&#x27;,1.2)}
+ else{const pp=playerProg();let best=null;for(const b of race.bots){const bp=botProg(b.d);if(bp&gt;pp&amp;&amp;(!best||bp&lt;botProg(best.d)))best=b}
+  if(best){best.slowT=3;msg(`Zapped ${best.name}!`,1.4)}else msg(&#x27;Nobody ahead to zap. You are winning!&#x27;,1.6)}}
+function respawnRace(){const R=race,i=(Math.max(R.passed,1)-1)%R.N,u=R.ringD[i]/R.L,p=R.curve.getPointAt(u),t=R.curve.getTangentAt(u);
+ me.pos.copy(p);const d=new T.Object3D();d.position.copy(p);d.lookAt(p.clone().sub(t));me.quat.copy(d.quaternion);
+ me.vel.copy(t).multiplyScalar(P.max*.6);me.thr=Math.max(me.thr,.75);me.omega.set(0,0,0);me.onG=me.water=false;me.spinT=0;me.obj.visible=true;state=&#x27;fly&#x27;;msg(&#x27;Go go go!&#x27;,1.2);snapCam()}
+const ORD=[&#x27;1st&#x27;,&#x27;2nd&#x27;,&#x27;3rd&#x27;,&#x27;4th&#x27;,&#x27;5th&#x27;];
+function standings(){const pp=playerProg();const list=race.bots.map(b=&gt;({n:b.name,p:botProg(b.d)}));list.push({n:&#x27;You&#x27;,p:pp,me:true});list.sort((a,b)=&gt;b.p-a.p);return list}
+function finishRace(){state=&#x27;finish&#x27;;const place=race.order.length+1;award([300,200,120,80,50][place-1],ORD[place-1]+&#x27; place&#x27;);stat(&#x27;races&#x27;);if(place===1)stat(&#x27;wins&#x27;);
+ const all=[...race.order,&#x27;You&#x27;,...standings().filter(x=&gt;!x.me&amp;&amp;!race.order.includes(x.n)).map(x=&gt;x.n)];
+ $(&#x27;finTitle&#x27;).textContent=place===1?&#x27;You won!&#x27;:`You finished ${ORD[place-1]}!`;
+ $(&#x27;results&#x27;).innerHTML=all.map((n,i)=&gt;`&lt;li class=&quot;${n===&#x27;You&#x27;?&#x27;me&#x27;:&#x27;&#x27;}&quot;&gt;${ORD[i]} · ${n}&lt;/li&gt;`).join(&#x27;&#x27;);
+ $(&#x27;finCoins&#x27;).textContent=ACC&amp;&amp;ACC.user()?`You earned ${me.earned||0} coins this race!`:&#x27;Log in with a StarSims account to earn coins for winning!&#x27;;
+ $(&#x27;finish&#x27;).hidden=false;$(&#x27;hud&#x27;).hidden=true}
+
+/* ================= CAMERA ================= */
+function snapCam(){updateCam(1,true)}
+function updateCam(dt,snap){
+ if(state===&#x27;crash&#x27;){const a=world.t*.35,Rr=Math.max(40,P.size*4);camera.up.set(0,1,0);camera.position.set(crashPos.x+Math.cos(a)*Rr,crashPos.y+Rr*.45,crashPos.z+Math.sin(a)*Rr);
+  const g=groundAt(camera.position.x,camera.position.z);if(camera.position.y&lt;g+5)camera.position.y=g+5;camera.lookAt(crashPos);return}
+ const q=me.quat,f=fwd(q),up=V(0,1,0).applyQuaternion(q);
+ if(camMode===1){camera.position.copy(me.pos).addScaledVector(up,P.len*.075+.7).addScaledVector(f,-P.len*.12);camera.quaternion.copy(q);camera.up.copy(up);return}
+ const far=camMode===2?2.2:1,d=(P.size*1.5+8)*far,h=(P.size*.38+3)*far;
+ const want=f.clone().multiplyScalar(-d).add(V(0,h,0));
+ const k=snap?1:1-Math.exp(-dt*5);camOff.lerp(want,k);
+ const cp=me.pos.clone().add(camOff);const g=Math.max(groundAt(cp.x,cp.z),0);if(cp.y&lt;g+3)cp.y=g+3;
+ camera.position.copy(cp);
+ camUp.lerp(up.clone().lerp(V(0,1,0),.55).normalize(),snap?1:1-Math.exp(-dt*4));camera.up.copy(camUp);
+ camera.lookAt(me.pos.clone().addScaledVector(f,P.size*1.2));
+}
+
+/* ================= HUD ================= */
+function chip(id,txt,cls){const e=$(id);e.textContent=txt;e.className=&#x27;chip&#x27;+(cls?&#x27; &#x27;+cls:&#x27;&#x27;)}
+function updateHud(dt){
+ hudT-=dt;if(hudT&gt;0)return;hudT=.08;
+ const sp=me.vel.length();
+ $(&#x27;spd&#x27;).textContent=Math.round(sp*2.237);
+ $(&#x27;alt&#x27;).textContent=Math.max(0,Math.round((me.pos.y-P.gear-Math.max(0,groundAt(me.pos.x,me.pos.z)))*3.281));
+ $(&#x27;vs&#x27;).textContent=(me.vel.y&gt;=0?&#x27;+&#x27;:&#x27;&#x27;)+Math.round(me.vel.y*196.85/10)*10+&#x27; ft/min&#x27;;
+ $(&#x27;thr&#x27;).style.width=Math.round(me.thr*100)+&#x27;%&#x27;;$(&#x27;thrN&#x27;).textContent=Math.round(me.thr*100);
+ $(&#x27;rot&#x27;).textContent=me.onG?`Rotate at ${Math.round(P.stall*1.1*2.237)} mph`:`Stall at ${Math.round(P.stall/Math.sqrt(1+FLAP[me.flaps].cl)*2.237)} mph`;
+ chip(&#x27;cFlap&#x27;,FLAP[me.flaps].n,me.flaps?&#x27;on&#x27;:&#x27;&#x27;);
+ chip(&#x27;cGear&#x27;,P.retract?(me.gear?&#x27;Gear down&#x27;:&#x27;Gear up&#x27;):&#x27;Fixed gear&#x27;,P.retract&amp;&amp;!me.gear?&#x27;warn&#x27;:&#x27;&#x27;);
+ chip(&#x27;cBrk&#x27;,&#x27;Brakes&#x27;,input().br?&#x27;on&#x27;:&#x27;&#x27;);chip(&#x27;cSnd&#x27;,soundOn?&#x27;Sound on&#x27;:&#x27;Sound off&#x27;,&#x27;&#x27;);
+ let s=&#x27;&#x27;;
+ if(state===&#x27;crash&#x27;)s=&#x27;Crashed!&#x27;;
+ else if(me.onG){s=me.water?&#x27;On the water. &#x27;:&#x27;On the ground. &#x27;;s+=me.thr&lt;.05&amp;&amp;sp&lt;1?&#x27;Hold Shift for thrust.&#x27;:sp&gt;P.stall*1.1?&#x27;Rotate! Press S to lift the nose.&#x27;:&#x27;Speeding up…&#x27;}
+ else if(sp&lt;P.stall/Math.sqrt(1+FLAP[me.flaps].cl))s=&#x27;STALL! Push the nose down and add thrust.&#x27;;
+ else if(me.edge)s=&#x27;Edge of the map. Turning you back.&#x27;;
+ else if(me.boostT&gt;0)s=&#x27;BOOST!&#x27;;
+ else if(P.retract&amp;&amp;!me.gear&amp;&amp;me.pos.y-Math.max(0,groundAt(me.pos.x,me.pos.z))&lt;60&amp;&amp;me.vel.y&lt;0)s=&#x27;Low with gear up! Press G.&#x27;;
+ if(me.shieldT&gt;0)s+=(s?&#x27; &#x27;:&#x27;&#x27;)+&#x27;Shield on.&#x27;;
+ $(&#x27;state&#x27;).textContent=s;
+ {const u=ACC&amp;&amp;ACC.user();$(&#x27;coinLine&#x27;).textContent=u?`Coins ${u.coins.toLocaleString()}${me.earned?&#x27; (+&#x27;+me.earned+&#x27; this flight)&#x27;:&#x27;&#x27;}`:&#x27;Guest: log in to earn coins&#x27;}
+ if(race){const R=race,st=standings();const pos=st.findIndex(x=&gt;x.me)+1;
+  $(&#x27;lap&#x27;).textContent=`${clamp(Math.floor(Math.max(R.passed-1,0)/R.N)+1,1,3)}/3`;$(&#x27;pos&#x27;).textContent=ORD[pos-1];$(&#x27;item&#x27;).textContent=me.item||&#x27;none&#x27;;
+  $(&#x27;stand&#x27;).innerHTML=st.map((x,i)=&gt;`&lt;div class=&quot;${x.me?&#x27;me&#x27;:&#x27;&#x27;}&quot;&gt;${i+1}. ${x.n}&lt;/div&gt;`).join(&#x27;&#x27;)}
+}
+
+/* ================= RADAR (round mini-map that turns with you) ================= */
+const rad=$(&#x27;radar&#x27;),rg=rad.getContext(&#x27;2d&#x27;);let radT=0;
+function drawRadar(dt){radT-=dt;if(radT&gt;0)return;radT=.05;
+ const W=rad.width,c=W/2,R=c-6,range=race?1500:2200,s=R/range;
+ const f=fwd(me.quat),h=Math.atan2(-f.x,-f.z),ch=Math.cos(h),sh=Math.sin(h);
+ const tp=(x,z)=&gt;{const dx=x-me.pos.x,dz=z-me.pos.z;return[c+(dx*ch-dz*sh)*s,c-(-dx*sh-dz*ch)*s]};
+ rg.clearRect(0,0,W,W);rg.save();rg.beginPath();rg.arc(c,c,R,0,Math.PI*2);rg.fillStyle=&#x27;rgba(11,21,48,.78)&#x27;;rg.fill();rg.clip();
+ rg.strokeStyle=&#x27;rgba(255,255,255,.12)&#x27;;rg.lineWidth=2;for(const k of [.33,.66]){rg.beginPath();rg.arc(c,c,R*k,0,Math.PI*2);rg.stroke()}
+ const Rw=world.map.runway,rc=[[-Rw.w/2,-Rw.len/2],[Rw.w/2,-Rw.len/2],[Rw.w/2,Rw.len/2],[-Rw.w/2,Rw.len/2]].map(([a,b])=&gt;tp(Rw.x+a,Rw.z+b));
+ rg.fillStyle=&#x27;#cfd6e0&#x27;;rg.beginPath();rc.forEach(([x,y],i)=&gt;i?rg.lineTo(x,y):rg.moveTo(x,y));rg.closePath();rg.fill();
+ if(race){
+  if(!race.mapPts){race.mapPts=[];for(let i=0;i&lt;=200;i++){const p=race.curve.getPointAt(i/200);race.mapPts.push([p.x,p.z])}}
+  rg.strokeStyle=&#x27;rgba(255,200,61,.85)&#x27;;rg.lineWidth=7;rg.lineJoin=&#x27;round&#x27;;rg.beginPath();race.mapPts.forEach(([x,z],i)=&gt;{const[a,b]=tp(x,z);i?rg.lineTo(a,b):rg.moveTo(a,b)});rg.stroke();
+  const nx=race.passed%race.N;
+  race.rings.forEach((m,i)=&gt;{const[a,b]=tp(m.position.x,m.position.z);rg.beginPath();rg.arc(a,b,i===nx?0:7,0,Math.PI*2);rg.fillStyle=&#x27;#fff&#x27;;rg.fill()});
+  race.bots.forEach((b,i)=&gt;{const[a,y]=tp(b.o.position.x,b.o.position.z);rg.beginPath();rg.arc(a,y,9,0,Math.PI*2);rg.fillStyle=&#x27;#&#x27;+BOTS[i].c.toString(16).padStart(6,&#x27;0&#x27;);rg.fill();rg.strokeStyle=&#x27;#fff&#x27;;rg.lineWidth=2;rg.stroke()});
+  let[a,b]=tp(race.rings[nx].position.x,race.rings[nx].position.z);const dx=a-c,dy=b-c,d=Math.hypot(dx,dy);if(d&gt;R-16){a=c+dx/d*(R-16);b=c+dy/d*(R-16)}
+  const pulse=1+Math.sin(world.t*8)*.25;rg.beginPath();rg.arc(a,b,15*pulse,0,Math.PI*2);rg.strokeStyle=&#x27;#ffc83d&#x27;;rg.lineWidth=6;rg.stroke();rg.beginPath();rg.arc(a,b,6,0,Math.PI*2);rg.fillStyle=&#x27;#ffc83d&#x27;;rg.fill();
+ }
+ rg.restore();
+ const nAng=-h;const nx2=c+Math.sin(nAng)*(R-18),ny2=c-Math.cos(nAng)*(R-18);rg.fillStyle=&#x27;#fff&#x27;;rg.font=&#x27;bold 26px Fredoka,sans-serif&#x27;;rg.textAlign=&#x27;center&#x27;;rg.textBaseline=&#x27;middle&#x27;;rg.fillText(&#x27;N&#x27;,nx2,ny2);
+ rg.save();rg.translate(c,c);rg.beginPath();rg.moveTo(0,-20);rg.lineTo(14,16);rg.lineTo(0,9);rg.lineTo(-14,16);rg.closePath();rg.fillStyle=&#x27;#fff&#x27;;rg.fill();rg.strokeStyle=&#x27;#1d2230&#x27;;rg.lineWidth=3;rg.stroke();rg.restore();
+}
+
+/* ================= LOOP ================= */
+let last=performance.now();
+function loop(now){
+ requestAnimationFrame(loop);
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!world)return;
+ if(state!==&#x27;menu&#x27;&amp;&amp;!paused){
+  world.t+=dt;
+  for(const v of world.vehicles){if(v.parked)continue;v.s+=v.v*dt;v.parts.forEach((o,i)=&gt;{let[x,z,a]=along(v.path,v.s-i*v.gap*Math.sign(v.v||1));a+=v.v&lt;0?Math.PI:0;x+=-Math.cos(a)*v.lane;z+=Math.sin(a)*v.lane;o.position.set(x,groundAt(x,z)+.3,z);o.rotation.y=a})}
+  if(state===&#x27;fly&#x27;||state===&#x27;count&#x27;){
+   const gp=pad();
+   if(key(&#x27;ShiftLeft&#x27;,&#x27;ShiftRight&#x27;,&#x27;Equal&#x27;,&#x27;NumpadAdd&#x27;)||(gp&amp;&amp;gp.buttons[7]&amp;&amp;gp.buttons[7].value&gt;.3))me.thr=Math.min(1,me.thr+.5*dt);
+   if(key(&#x27;ControlLeft&#x27;,&#x27;ControlRight&#x27;,&#x27;KeyZ&#x27;,&#x27;Minus&#x27;,&#x27;NumpadSubtract&#x27;)||(gp&amp;&amp;gp.buttons[6]&amp;&amp;gp.buttons[6].value&gt;.3))me.thr=Math.max(0,me.thr-.5*dt);
+   if(gp&amp;&amp;gp.buttons[0]&amp;&amp;gp.buttons[0].pressed&amp;&amp;race&amp;&amp;state===&#x27;fly&#x27;)useItem();
+  }
+  if(state===&#x27;count&#x27;){race.count-=dt;const n=Math.ceil(race.count-.5);msg(n&gt;0?String(n):&#x27;GO!&#x27;,.6);if(race.count&lt;=.5){state=&#x27;fly&#x27;;msg(&#x27;GO!&#x27;,1)}}
+  else if(state===&#x27;fly&#x27;){const n=2,h=dt/n;for(let i=0;i&lt;n&amp;&amp;state===&#x27;fly&#x27;;i++){if(me.onG)stepGround(h);else stepAir(h)}
+   if(state===&#x27;fly&#x27;&amp;&amp;!me.onG){me.airT=(me.airT||0)+dt;if(me.airT&gt;=15){me.airT=0;award(2,&#x27;Flying&#x27;)}}if(me.boostT&gt;0)me.boostT-=dt;if(me.shieldT&gt;0)me.shieldT-=dt}
+  else if(state===&#x27;crash&#x27;){crashT+=dt;if(race&amp;&amp;crashT&gt;2.4)respawnRace();else if(!race&amp;&amp;crashT&gt;1.4&amp;&amp;$(&#x27;crash&#x27;).hidden){$(&#x27;why&#x27;).textContent=me.why;$(&#x27;crash&#x27;).hidden=false}}
+  if(race&amp;&amp;state!==&#x27;finish&#x27;)stepRace(dt);
+  if(state!==&#x27;finish&#x27;){
+   me.obj.position.copy(me.pos);me.obj.quaternion.copy(me.quat);engineFx(me.obj,me.thr,dt);me.obj.userData.shield.visible=me.shieldT&gt;0;
+   me.obj.userData.gearParts.forEach(g=&gt;g.visible=me.gear||!P.retract);
+   updateFlames(me.obj,me.thr,me.boostT&gt;0,dt);
+   updateCam(dt,false);updateHud(dt);drawRadar(dt)}
+  stepParts(dt);stepTrail(dt);
+  if(msgT&gt;0&amp;&amp;msgT&lt;90){msgT-=dt;if(msgT&lt;=0)$(&#x27;msg&#x27;).textContent=&#x27;&#x27;}
+ }
+ if(world.sky)world.sky.position.copy(camera.position);
+ const tgt=me&amp;&amp;state!==&#x27;menu&#x27;?me.pos:camera.position;
+ world.sun.position.copy(tgt).addScaledVector(world.sunDir,1500);world.sun.target.position.copy(tgt);world.sun.target.updateMatrixWorld();
+ soundTick();
+ renderer.render(world.scene,camera);
+}
+requestAnimationFrame(loop);
+}
+}
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<script>
+{const f=document.getElementById('gameFrame');
+ const open=()=>{f.hidden=false;document.body.style.overflow='hidden';try{f.contentWindow.focus()}catch(e){}};
+ const close=()=>{f.hidden=true;document.body.style.overflow='';if(location.hash==='#play')history.replaceState(null,'',location.pathname);try{window.SS_ACC&&window.SS_ACC.emit()}catch(e){}};
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href="flight.html"]');if(a){e.preventDefault();open();location.hash='play'}});
+ addEventListener('message',e=>{if(e.data==='close-game')close()});
+ addEventListener('hashchange',()=>location.hash==='#play'?open():close());
+ if(location.hash==='#play')open();}
+</script>
+</body>
+</html>
